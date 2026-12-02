@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Decifrando Códigos — Laboratório PIPA (6º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .tiles-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .code-tile {
+      width: 58px;
+      height: 78px;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      border: 3px solid #475569;
+      box-shadow: 0 5px 10px rgba(0,0,0,0.15);
+      cursor: pointer;
+      transition: transform 0.15s;
+      user-select: none;
+    }
+    .code-tile.black { background: #0f172a; color: #f8fafc; border-color: #334155; }
+    .code-tile.white { background: #ffffff; color: #0f172a; border-color: #94a3b8; }
+    .code-tile.selected { outline: 4px solid #f59e0b; transform: translateY(-5px); }
+    .code-tile small { font-size: 0.65rem; font-weight: 600; opacity: 0.75; }
+    .guess-pad {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      max-width: 440px;
+      margin: 12px auto;
+    }
+    .num-btn {
+      padding: 12px 0;
+      border-radius: 8px;
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      cursor: pointer;
+    }
+    .num-btn:hover { background: #2563eb; color: #fff; }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🔐 Decifrando Códigos (Mind Lab Digital)</h1>
+        <span>6º Ano • Ordenação Numérica (0 a 11), Intervalos e Desigualdades</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Regra de Ordenação:</strong> As peças ficam sempre em <strong>ordem crescente</strong> da esquerda para a direita (0 até 11). Se houver empate de número, a peça <strong>PRETA</strong> vem sempre à esquerda da <strong>BRANCA</strong> (ex.: 4 preta &lt; 4 branca).
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Decifrando Códigos</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Ser o último jogador a manter pelo menos uma peça do seu código secreta.</li>
+        <li><strong>Passo 1 (Ordenação):</strong> As peças vão de <strong>0 a 11</strong> (pretas e brancas) e ficam sempre em <strong>ordem crescente</strong> da esquerda para a direita. Em caso de empate numérico, a peça <strong>Preta</strong> vem antes da <strong>Branca</strong>.</li>
+        <li><strong>Passo 2 (Peça-Pista):</strong> No início do turno, você compra 1 Peça-Pista do monte central.</li>
+        <li><strong>Passo 3 (Dar Palpite):</strong> Clique em uma peça oculta do oponente e informe o número. Se acertar, ela é revelada e você pode continuar palpitando ou encerrar escondendo sua Peça-Pista. Se errar, sua Peça-Pista entra revelada na sua fila!</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Sua vez! Clique em uma peça oculta (?) do Computador para dar um palpite.</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel">
+      <h3 style="text-align:center;color:#334155;">🤖 Código Secreto do Oponente (Clique em uma peça "?" para adivinhar)</h3>
+      <div class="tiles-row" id="cpuRow"></div>
+    </div>
+
+    <div class="panel" id="actionPanel" style="text-align:center;">
+      <div id="clueDisplay" style="margin-bottom:10px;font-weight:700;"></div>
+      <div id="guessArea" style="display:none;">
+        <p>Qual número está escondido na peça selecionada?</p>
+        <div class="guess-pad" id="guessPad"></div>
+      </div>
+      <div id="continueArea" style="display:none;">
+        <button class="btn btn-secondary" onclick="endPlayerTurn()">✅ Encerrar Turno (Guardar Peça-Pista Oculta)</button>
+        <span style="display:block;font-size:0.85rem;color:#475569;margin-top:6px;">Ou clique em outra peça "?" do oponente para continuar arriscando!</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;color:#1e3a8a;">🧑‍🎓 Seu Código (Peças com ★ já foram reveladas ao oponente)</h3>
+      <div class="tiles-row" id="playerRow"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Decifrando Códigos</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Ser o último jogador a manter pelo menos uma peça do seu código secreta.</p>
+      <ol>
+        <li>Existem 24 peças: números de <strong>0 a 11</strong> em <strong>Preto</strong> e <strong>Branco</strong>. Cada jogador começa com 4 peças ordenadas da menor para a maior.</li>
+        <li>No início do seu turno, você compra 1 <strong>Peça-Pista</strong> do monte central.</li>
+        <li>Aponte para uma peça oculta do oponente e declare o número:
+          <ul>
+            <li><strong>Se acertar:</strong> O oponente revela a peça! Você pode continuar dando palpites OU encerrar sua jogada e inserir sua Peça-Pista <em>oculta</em> na sua sequência ordenada.</li>
+            <li><strong>Se errar:</strong> Você deve inserir sua Peça-Pista <em>revelada (aberta)</em> na posição correta da sua sequência e passa a vez!</li>
+          </ul>
+        </li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    let deck = [];
+    let playerTiles = [];
+    let cpuTiles = [];
+    let clueTile = null;
+    let selectedCpuIdx = null;
+    let canEndTurn = false;
+    let gameOver = false;
+
+    function sortTiles(arr) {
+      arr.sort((a, b) => a.val !== b.val ? a.val - b.val : (a.color === 'black' ? -1 : 1));
+    }
+
+    function initGame() {
+      deck = [];
+      for (let v = 0; v <= 11; v++) {
+        deck.push({ val: v, color: 'black', revealed: false });
+        deck.push({ val: v, color: 'white', revealed: false });
+      }
+      deck.sort(() => Math.random() - 0.5);
+      playerTiles = deck.splice(0, 4);
+      cpuTiles = deck.splice(0, 4);
+      sortTiles(playerTiles);
+      sortTiles(cpuTiles);
+      selectedCpuIdx = null;
+      canEndTurn = false;
+      gameOver = false;
+      drawPlayerClue();
+    }
+
+    function drawPlayerClue() {
+      if (deck.length > 0) {
+        clueTile = deck.pop();
+        document.getElementById("clueDisplay").innerHTML =
+          `Sua Peça-Pista sorteada: <span class="badge ${clueTile.color==='black'?'badge-6':'badge-both'}">${clueTile.color==='black'?'PRETA':'BRANCA'} • Nº ${clueTile.val}</span>`;
+      } else {
+        clueTile = null;
+        document.getElementById("clueDisplay").textContent = "Monte central vazio! Faça seus palpites.";
+      }
+      document.getElementById("continueArea").style.display = "none";
+      document.getElementById("guessArea").style.display = "none";
+      render();
+      setStatus("Sua vez! Clique em uma peça '?' do oponente para deduzir o número.");
+    }
+
+    function selectCpuTile(idx) {
+      if (gameOver || cpuTiles[idx].revealed) return;
+      selectedCpuIdx = idx;
+      render();
+      const pad = document.getElementById("guessPad");
+      pad.innerHTML = "";
+      for (let n = 0; n <= 11; n++) {
+        const b = document.createElement("button");
+        b.className = "num-btn";
+        b.textContent = n;
+        b.onclick = () => makeGuess(n);
+        pad.appendChild(b);
+      }
+      document.getElementById("guessArea").style.display = "block";
+      setStatus(`Palpitando na ${idx+1}ª peça do oponente (${cpuTiles[idx].color === 'black' ? 'Preta' : 'Branca'})...`);
+    }
+
+    function makeGuess(num) {
+      if (selectedCpuIdx === null || gameOver) return;
+      const target = cpuTiles[selectedCpuIdx];
+      document.getElementById("guessArea").style.display = "none";
+
+      if (target.val === num) {
+        target.revealed = true;
+        selectedCpuIdx = null;
+        render();
+        if (cpuTiles.every(t => t.revealed)) {
+          gameOver = true;
+          setStatus("🏆 PARABÉNS! Você decifrou todo o código do oponente!");
+          return;
+        }
+        canEndTurn = true;
+        document.getElementById("continueArea").style.display = "block";
+        setStatus(`✅ ACERTOU! A peça era ${num}. Encerre o turno para esconder sua Peça-Pista ou arrisque outro palpite!`);
+      } else {
+        selectedCpuIdx = null;
+        canEndTurn = false;
+        document.getElementById("continueArea").style.display = "none";
+        if (clueTile) {
+          clueTile.revealed = true;
+          playerTiles.push(clueTile);
+          sortTiles(playerTiles);
+          clueTile = null;
+        }
+        render();
+        setStatus(`❌ Errou! Não era ${num}. Sua Peça-Pista entrou aberta no seu código. Vez da IA...`);
+        setTimeout(cpuTurn, 1400);
+      }
+    }
+
+    function endPlayerTurn() {
+      if (!canEndTurn || gameOver) return;
+      if (clueTile) {
+        clueTile.revealed = false;
+        playerTiles.push(clueTile);
+        sortTiles(playerTiles);
+        clueTile = null;
+      }
+      canEndTurn = false;
+      document.getElementById("continueArea").style.display = "none";
+      render();
+      setStatus("Peça-Pista guardada em segredo! Vez da IA...");
+      setTimeout(cpuTurn, 1200);
+    }
+
+    function cpuTurn() {
+      if (gameOver) return;
+      const cpuClue = deck.length > 0 ? deck.pop() : null;
+      // Pick a hidden player tile and deduce plausible range from neighbors
+      const hiddenIndices = playerTiles.map((t, i) => !t.revealed ? i : -1).filter(i => i !== -1);
+      if (hiddenIndices.length === 0) return;
+      const targetIdx = hiddenIndices[Math.floor(Math.random() * hiddenIndices.length)];
+      const target = playerTiles[targetIdx];
+
+      let minVal = 0, maxVal = 11;
+      for (let i = targetIdx - 1; i >= 0; i--) {
+        if (playerTiles[i].revealed) { minVal = playerTiles[i].val; break; }
+      }
+      for (let i = targetIdx + 1; i < playerTiles.length; i++) {
+        if (playerTiles[i].revealed) { maxVal = playerTiles[i].val; break; }
+      }
+      // Smart guess within interval
+      const candidates = [];
+      for (let v = minVal; v <= maxVal; v++) candidates.push(v);
+      const guess = candidates[Math.floor(Math.random() * candidates.length)];
+
+      if (guess === target.val) {
+        target.revealed = true;
+        if (cpuClue) {
+          cpuClue.revealed = false;
+          cpuTiles.push(cpuClue);
+          sortTiles(cpuTiles);
+        }
+        render();
+        if (playerTiles.every(t => t.revealed)) {
+          gameOver = true;
+          setStatus("🤖 A IA decifrou todas as suas peças! Clique em 'Nova Partida' para revanche.");
+          return;
+        }
+        setStatus(`🤖 A IA acertou sua ${targetIdx+1}ª peça (nº ${guess}) e escondeu a pista dela!`);
+      } else {
+        if (cpuClue) {
+          cpuClue.revealed = true;
+          cpuTiles.push(cpuClue);
+          sortTiles(cpuTiles);
+        }
+        render();
+        setStatus(`🤖 A IA palpitou ${guess} na sua ${targetIdx+1}ª peça e ERROU (revelando a pista dela)!`);
+      }
+      setTimeout(drawPlayerClue, 1600);
+    }
+
+    function render() {
+      const cpuRow = document.getElementById("cpuRow");
+      cpuRow.innerHTML = "";
+      cpuTiles.forEach((t, i) => {
+        const div = document.createElement("div");
+        div.className = `code-tile ${t.color} ${selectedCpuIdx === i ? 'selected' : ''}`;
+        div.innerHTML = `${t.revealed ? t.val : '?'}<small>${t.color === 'black' ? 'PRETA' : 'BRANCA'}</small>`;
+        if (!t.revealed) div.onclick = () => selectCpuTile(i);
+        cpuRow.appendChild(div);
+      });
+
+      const pRow = document.getElementById("playerRow");
+      pRow.innerHTML = "";
+      playerTiles.forEach(t => {
+        const div = document.createElement("div");
+        div.className = `code-tile ${t.color}`;
+        div.innerHTML = `${t.val}${t.revealed ? '★' : ''}<small>${t.revealed ? 'ABERTA' : 'OCULTA'}</small>`;
+        pRow.appendChild(div);
+      });
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>

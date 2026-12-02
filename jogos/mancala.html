@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mancala — Laboratório PIPA (6º e 7º Anos)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .mancala-board {
+      background: linear-gradient(135deg, #78350f, #92400e);
+      border: 6px solid #451a03;
+      border-radius: 26px;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 95px 1fr 95px;
+      gap: 14px;
+      max-width: 880px;
+      margin: 0 auto;
+      box-shadow: 0 15px 30px rgba(0,0,0,0.25);
+    }
+    .kalaha {
+      background: #451a03;
+      border: 3px solid #d97706;
+      border-radius: 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fef3c7;
+      font-weight: 800;
+      padding: 10px 4px;
+    }
+    .kalaha .big-num { font-size: 2rem; color: #facc15; }
+    .pits-area {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .pits-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+    }
+    .pit {
+      background: #451a03;
+      border: 3px solid #b45309;
+      border-radius: 50%;
+      aspect-ratio: 1 / 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s;
+      position: relative;
+    }
+    .pit.clickable:hover { border-color: #facc15; transform: scale(1.06); background: #5c2306; }
+    .pit.target-hint { outline: 4px dashed #4ade80; }
+    .pit .cnt { font-size: 1.35rem; }
+    .pit small { font-size: 0.68rem; color: #fcd34d; }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🌱 Mancala — Semeadura e Colheita (Mind Lab Digital)</h1>
+        <span>6º e 7º Anos • Projeto Consciência Negra • Contagem e Resto (mod 13)</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="seedsSelect" onchange="resetGame()">
+        <option value="4">4 sementes/cova (48 total)</option>
+        <option value="6">6 sementes/cova (72 total)</option>
+      </select>
+      <select id="modeSelect" onchange="resetGame()">
+        <option value="2p">2 Jogadores (Local)</option>
+        <option value="cpu">1 Jogador vs IA</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="resetGame()">↻ Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box" id="mathBox">
+      <strong>Previsão de Destino (Divisão com Resto por 13):</strong> Como o semeio pula o armazém adversário, uma volta completa passa por <strong>13 casas</strong>. Passe o cursor (ou toque) sobre uma cova para prever em qual casa cairá a última semente!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Mancala</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Acumular o maior número de sementes no seu armazém (à direita do tabuleiro).</li>
+        <li><strong>Passo 1 (Semeadura):</strong> Escolha uma das suas 6 covas inferiores e distribua todas as sementes dela 1 por 1 no sentido <strong>anti-horário</strong>, passando pelo seu armazém e pulando o do oponente.</li>
+        <li><strong>Passo 2 (Turno Bônus):</strong> Se a última semente cair no <strong>seu próprio armazém</strong>, você joga novamente!</li>
+        <li><strong>Passo 3 (Captura):</strong> Se a última semente cair em uma <strong>cova vazia do seu lado</strong> e a cova oposta tiver sementes, você captura todas para o seu armazém.</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Vez do Jogador 1 (Fileira Inferior → sentido anti-horário)</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="mancala-board">
+      <div class="kalaha">
+        <div style="font-size:0.75rem;text-align:center;">Armazém<br>J2 (Topo)</div>
+        <div class="big-num" id="store2">0</div>
+      </div>
+
+      <div class="pits-area">
+        <div class="pits-row" id="topRow"></div>
+        <div class="pits-row" id="botRow"></div>
+      </div>
+
+      <div class="kalaha">
+        <div style="font-size:0.75rem;text-align:center;">Armazém<br>J1 (Base)</div>
+        <div class="big-num" id="store1">0</div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Mancala</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Origem Africana:</strong> Jogo milenar de semeadura, planejamento e cálculo mental.</p>
+      <ol>
+        <li>Na sua vez, escolha uma das suas 6 covas, recolha <strong>todas as sementes</strong> dela e distribua 1 por 1 no sentido <strong>anti-horário</strong>.</li>
+        <li>Você deposita semente no <strong>seu próprio armazém</strong> (à direita), mas <strong>pula o armazém do oponente</strong>.</li>
+        <li><strong>Turno Bônus:</strong> Se a última semente cair no seu próprio armazém, você <strong>joga novamente</strong>!</li>
+        <li><strong>Captura:</strong> Se a última semente cair em uma cova <em>vazia do seu lado</em> e a cova oposta tiver sementes, você captura todas elas para o seu armazém!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    // Indices: 0..5 = P1 pits (left to right), 6 = P1 Store, 7..12 = P2 pits (right to left), 13 = P2 Store
+    let board = [];
+    let turn = 1; // 1 or 2
+    let gameOver = false;
+    let hintIdx = null;
+
+    function resetGame() {
+      const s = Number(document.getElementById("seedsSelect").value);
+      board = [s,s,s,s,s,s, 0, s,s,s,s,s,s, 0];
+      turn = 1;
+      gameOver = false;
+      hintIdx = null;
+      render();
+      setStatus("Vez do Jogador 1 (Fileira Inferior → sentido anti-horário)!");
+    }
+
+    function predictLanding(pitIdx) {
+      let seeds = board[pitIdx];
+      if (seeds === 0) return null;
+      let cur = pitIdx;
+      const skip = turn === 1 ? 13 : 6;
+      while (seeds > 0) {
+        cur = (cur + 1) % 14;
+        if (cur === skip) continue;
+        seeds--;
+      }
+      return cur;
+    }
+
+    function playPit(pitIdx) {
+      if (gameOver) return;
+      if (turn === 1 && (pitIdx < 0 || pitIdx > 5)) return;
+      if (turn === 2 && (pitIdx < 7 || pitIdx > 12)) return;
+      if (turn === 2 && document.getElementById("modeSelect").value === "cpu") return;
+      executeSow(pitIdx);
+    }
+
+    function executeSow(pitIdx) {
+      let seeds = board[pitIdx];
+      if (seeds === 0) return;
+      const initialSeeds = seeds;
+      board[pitIdx] = 0;
+      let cur = pitIdx;
+      const skip = turn === 1 ? 13 : 6;
+      while (seeds > 0) {
+        cur = (cur + 1) % 14;
+        if (cur === skip) continue;
+        board[cur]++;
+        seeds--;
+      }
+      hintIdx = null;
+
+      let extraTurn = false;
+      let captureMsg = "";
+
+      if (turn === 1 && cur === 6) {
+        extraTurn = true;
+      } else if (turn === 2 && cur === 13) {
+        extraTurn = true;
+      } else if (turn === 1 && cur >= 0 && cur <= 5 && board[cur] === 1) {
+        const opp = 12 - cur;
+        if (board[opp] > 0) {
+          const captured = board[opp] + 1;
+          board[6] += captured;
+          board[opp] = 0;
+          board[cur] = 0;
+          captureMsg = ` 🎯 CAPTURA de ${captured} sementes!`;
+        }
+      } else if (turn === 2 && cur >= 7 && cur <= 12 && board[cur] === 1) {
+        const opp = 12 - cur;
+        if (board[opp] > 0) {
+          const captured = board[opp] + 1;
+          board[13] += captured;
+          board[opp] = 0;
+          board[cur] = 0;
+          captureMsg = ` 🎯 CAPTURA de ${captured} sementes!`;
+        }
+      }
+
+      document.getElementById("mathBox").innerHTML =
+        `<strong>Última Semeadura:</strong> ${initialSeeds} sementes distribuídas (volta completa = 13 casas; resto = ${initialSeeds % 13}).${captureMsg}`;
+
+      // Check end condition
+      const p1Empty = board.slice(0, 6).every(x => x === 0);
+      const p2Empty = board.slice(7, 13).every(x => x === 0);
+      if (p1Empty || p2Empty) {
+        for (let i = 0; i < 6; i++) { board[6] += board[i]; board[i] = 0; }
+        for (let i = 7; i < 13; i++) { board[13] += board[i]; board[i] = 0; }
+        gameOver = true;
+        render();
+        const res = board[6] > board[13]
+          ? `🏆 VITÓRIA DO JOGADOR 1 (${board[6]} a ${board[13]})!`
+          : board[13] > board[6]
+          ? `🏆 VITÓRIA DO ${document.getElementById("modeSelect").value==='cpu'?'COMPUTADOR':'JOGADOR 2'} (${board[13]} a ${board[6]})!`
+          : `🤝 EMPATE EXATO em ${board[6]} sementes!`;
+        setStatus(res);
+        return;
+      }
+
+      if (!extraTurn) {
+        turn = turn === 1 ? 2 : 1;
+      }
+      render();
+
+      const isCpu = turn === 2 && document.getElementById("modeSelect").value === "cpu";
+      if (extraTurn) {
+        setStatus(`⭐ Jogada Bônus! Última semente caiu no Armazém de ${turn===1?'Jogador 1':'J2/IA'}!`);
+      } else {
+        setStatus(`Vez do ${turn === 1 ? 'Jogador 1 (Base)' : (isCpu ? 'Computador (IA)' : 'Jogador 2 (Topo)')}!`);
+      }
+
+      if (isCpu && !gameOver) {
+        setTimeout(cpuTurn, 850);
+      }
+    }
+
+    function cpuTurn() {
+      if (gameOver || turn !== 2) return;
+      const valid = [7,8,9,10,11,12].filter(i => board[i] > 0);
+      if (!valid.length) return;
+      // Prefer extra turn landing on 13, then captures, else max seeds
+      let chosen = valid.find(i => predictLanding(i) === 13);
+      if (chosen === undefined) {
+        chosen = valid.find(i => {
+          const land = predictLanding(i);
+          return land >= 7 && land <= 12 && board[land] === 0 && board[12 - land] > 0;
+        });
+      }
+      if (chosen === undefined) {
+        chosen = valid[Math.floor(Math.random() * valid.length)];
+      }
+      executeSow(chosen);
+    }
+
+    function render() {
+      document.getElementById("store1").textContent = board[6];
+      document.getElementById("store2").textContent = board[13];
+
+      const topRow = document.getElementById("topRow");
+      topRow.innerHTML = "";
+      // Top row displays indices 12 down to 7
+      for (let i = 12; i >= 7; i--) {
+        const clickable = !gameOver && turn === 2 && board[i] > 0 && document.getElementById("modeSelect").value === "2p";
+        const div = document.createElement("div");
+        div.className = `pit ${clickable ? 'clickable' : ''} ${hintIdx === i ? 'target-hint' : ''}`;
+        div.innerHTML = `<span class="cnt">${board[i]}</span><small>Cova ${13-i}</small>`;
+        if (clickable) {
+          div.onmouseenter = () => { hintIdx = predictLanding(i); render(); };
+          div.onmouseleave = () => { hintIdx = null; render(); };
+          div.onclick = () => playPit(i);
+        }
+        topRow.appendChild(div);
+      }
+
+      const botRow = document.getElementById("botRow");
+      botRow.innerHTML = "";
+      for (let i = 0; i <= 5; i++) {
+        const clickable = !gameOver && turn === 1 && board[i] > 0;
+        const div = document.createElement("div");
+        div.className = `pit ${clickable ? 'clickable' : ''} ${hintIdx === i ? 'target-hint' : ''}`;
+        div.innerHTML = `<span class="cnt">${board[i]}</span><small>Cova ${i+1}</small>`;
+        if (clickable) {
+          div.onmouseenter = () => { hintIdx = predictLanding(i); render(); };
+          div.onmouseleave = () => { hintIdx = null; render(); };
+          div.onclick = () => playPit(i);
+        }
+        botRow.appendChild(div);
+      }
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    resetGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>

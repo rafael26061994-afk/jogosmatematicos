@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quatro Elementos — Laboratório PIPA (6º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .wheel-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .round-dot {
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+    }
+    .round-dot.current { border-color: #0f172a; background: #fef08a; transform: scale(1.08); }
+    .round-dot.done { opacity: 0.45; }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .elem-slot {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 12px 8px;
+      text-align: center;
+      cursor: pointer;
+      background: #f8fafc;
+      transition: 0.15s;
+    }
+    .elem-slot:hover { border-color: #2563eb; background: #eff6ff; }
+    .hand-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .elem-piece {
+      width: 64px;
+      height: 76px;
+      border-radius: 12px;
+      color: #fff;
+      font-weight: 800;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 3px solid transparent;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+    }
+    .elem-piece.selected { border-color: #0f172a; transform: translateY(-6px); }
+    .el-gelo { background: #0284c7; }
+    .el-fogo { background: #dc2626; }
+    .el-terra { background: #16a34a; }
+    .el-vento { background: #d97706; }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🔥 Quatro Elementos (Mind Lab Digital)</h1>
+        <span>6º Ano • Fração de Quantidade (13/52 = 1/4) e Soma Estratégica</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Frações no Baralho:</strong> O conjunto possui <strong>52 peças</strong> divididas igualmente em 4 elementos: <strong>13/52 = 1/4</strong> Gelo ❄️, <strong>1/4</strong> Fogo 🔥, <strong>1/4</strong> Terra 🌿 e <strong>1/4</strong> Vento 💨 (numeradas de 1 a 13). Você é o <strong>Mago do Gelo ❄️</strong>: suas peças azuis funcionam como <strong>Curingas (Wizard)</strong> em qualquer casa!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Quatro Elementos</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Somar o maior valor na casa do elemento ativo de cada rodada (Gelo ❄️, Fogo 🔥, Terra 🌿 e Vento 💨).</li>
+        <li><strong>Passo 1 (Ciclo das Rodadas):</strong> As 12 primeiras rodadas seguem a ordem Gelo, Fogo, Terra e Vento (repetindo 3 vezes), seguidas da 13ª Rodada Final.</li>
+        <li><strong>Passo 2 (Jogar Carta):</strong> Coloque uma peça na casa do elemento correspondente (ela pontuará quando chegar a rodada daquele elemento).</li>
+        <li><strong>Passo 3 (Curinga Wizard):</strong> Como Mago do Gelo ❄️, suas peças azuis funcionam como <strong>Curingas</strong> em qualquer casa elemental!</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Rodada 1/13 (Elemento: Gelo ❄️) — Selecione uma peça da sua mão e clique na casa do seu tabuleiro!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel">
+      <div style="text-align:center;font-weight:700;font-size:0.9rem;">Roda das 13 Rodadas:</div>
+      <div class="wheel-bar" id="wheelBar"></div>
+      <div style="display:flex;justify-content:space-around;flex-wrap:wrap;gap:8px;margin-top:10px;font-weight:700;">
+        <span>❄️ Você (Gelo): <strong id="w0">0</strong> rodadas</span>
+        <span>🔥 Bot Fogo: <strong id="w1">0</strong> rodadas</span>
+        <span>🌿 Bot Terra: <strong id="w2">0</strong> rodadas</span>
+        <span>💨 Bot Vento: <strong id="w3">0</strong> rodadas</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;margin-bottom:6px;">Seu Tabuleiro de Feitiços (Peças acumuladas fechadas para rodadas futuras)</h3>
+      <div class="slots-grid" id="playerSlots"></div>
+      <div style="text-align:center;margin-top:10px;">
+        <button class="btn btn-outline" onclick="playPass()">⏭ Passar (Não jogar peça nesta rodada)</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3 style="text-align:center;">Sua Mão (<span id="handCount">13</span>/52 peças do baralho) — ❄️ Gelo é seu Curinga!</h3>
+      <div class="hand-grid" id="handGrid"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Quatro Elementos</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
+      </div>
+      <ol>
+        <li>São <strong>13 rodadas</strong> seguindo a ordem: 1-Gelo ❄️, 2-Fogo 🔥, 3-Terra 🌿, 4-Vento 💨 (repetindo 3 vezes) e a <strong>13ª Rodada Final</strong>.</li>
+        <li>Em cada rodada (1 a 12), você pode:
+          <ul>
+            <li>Colocar uma peça do <strong>elemento da rodada</strong> na casa correspondente (ela será aberta já nesta rodada!);</li>
+            <li>Colocar uma peça de <strong>outro elemento</strong> na casa dele (ficará guardada para pontuar quando chegar a rodada daquele elemento!);</li>
+            <li>Usar uma <strong>Peça-Wizard (❄️ Gelo)</strong> como curinga em <em>qualquer</em> casa; ou Passar.</li>
+          </ul>
+        </li>
+        <li>Vence a rodada quem somar o <strong>maior valor</strong> na casa do elemento ativo. Na <strong>13ª rodada</strong>, vencem as peças que sobraram na mão!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const ELEMS = [
+      { id: "gelo", name: "Gelo", icon: "❄️", cls: "el-gelo" },
+      { id: "fogo", name: "Fogo", icon: "🔥", cls: "el-fogo" },
+      { id: "terra", name: "Terra", icon: "🌿", cls: "el-terra" },
+      { id: "vento", name: "Vento", icon: "💨", cls: "el-vento" }
+    ];
+    // 13 rounds: 0,1,2,3,0,1,2,3,0,1,2,3, 'final'
+    const ROUNDS = [0,1,2,3,0,1,2,3,0,1,2,3,-1];
+
+    let hands = [[], [], [], []];
+    let boards = []; // [player][elemIdx] = array of pieces
+    let wins = [0, 0, 0, 0];
+    let roundIdx = 0;
+    let selectedHandIdx = null;
+    let gameOver = false;
+
+    function initGame() {
+      const deck = [];
+      for (let e = 0; e < 4; e++) {
+        for (let v = 1; v <= 13; v++) deck.push({ elem: e, val: v });
+      }
+      deck.sort(() => Math.random() - 0.5);
+      hands = [deck.slice(0,13), deck.slice(13,26), deck.slice(26,39), deck.slice(39,52)];
+      hands.forEach(h => h.sort((a,b) => a.elem - b.elem || a.val - b.val));
+      boards = Array.from({length: 4}, () => [[], [], [], []]);
+      wins = [0, 0, 0, 0];
+      roundIdx = 0;
+      selectedHandIdx = null;
+      gameOver = false;
+      render();
+      setStatus("Rodada 1/13 (Gelo ❄️) — Clique em uma peça da sua mão e depois na casa desejada!");
+    }
+
+    function selectHand(idx) {
+      if (gameOver || roundIdx >= 12) return;
+      selectedHandIdx = idx;
+      render();
+    }
+
+    function placeOnSlot(slotElem) {
+      if (gameOver || roundIdx >= 12 || selectedHandIdx === null) return;
+      const piece = hands[0][selectedHandIdx];
+      // Valid if piece.elem === slotElem OR piece.elem === 0 (player's Wizard element!)
+      if (piece.elem !== slotElem && piece.elem !== 0) {
+        setStatus("⚠️ Peça comum só pode ir na casa do seu próprio elemento! Apenas Gelo (❄️) é Curinga.");
+        return;
+      }
+      hands[0].splice(selectedHandIdx, 1);
+      boards[0][slotElem].push(piece);
+      selectedHandIdx = null;
+      resolveRound();
+    }
+
+    function playPass() {
+      if (gameOver || roundIdx >= 12) return;
+      selectedHandIdx = null;
+      resolveRound();
+    }
+
+    function resolveRound() {
+      const activeElem = ROUNDS[roundIdx];
+      // Bots play
+      for (let b = 1; b < 4; b++) {
+        if (hands[b].length === 0) continue;
+        // Look for activeElem piece or wizard (elem === b)
+        let idx = hands[b].findIndex(p => p.elem === activeElem);
+        if (idx === -1 && Math.random() < 0.65) {
+          idx = hands[b].findIndex(p => p.elem === b);
+        }
+        if (idx !== -1) {
+          const p = hands[b].splice(idx, 1)[0];
+          boards[b][activeElem].push(p);
+        } else if (hands[b].length > 3 && Math.random() < 0.5) {
+          // Invest in future element
+          const p = hands[b].splice(0, 1)[0];
+          boards[b][p.elem].push(p);
+        }
+      }
+
+      // Score activeElem slot for all 4 players
+      const sums = [0, 1, 2, 3].map(pl => boards[pl][activeElem].reduce((acc, p) => acc + p.val, 0));
+      const maxVal = Math.max(...sums);
+      const winners = [0,1,2,3].filter(pl => sums[pl] === maxVal && maxVal > 0);
+      // Clear activeElem slots
+      for (let pl = 0; pl < 4; pl++) boards[pl][activeElem] = [];
+
+      let msg = `Rodada ${roundIdx+1} (${ELEMS[activeElem].name} ${ELEMS[activeElem].icon}) — Somas: Você=${sums[0]}, Fogo=${sums[1]}, Terra=${sums[2]}, Vento=${sums[3]}. `;
+      if (winners.length === 1) {
+        wins[winners[0]]++;
+        msg += `Vencedor: ${winners[0]===0 ? 'VOCÊ ❄️' : 'Bot ' + ELEMS[winners[0]].name}!`;
+      } else {
+        msg += "Empate na rodada (ninguém pontuou)!";
+      }
+
+      roundIdx++;
+      if (roundIdx === 12) {
+        // 13th Round: Open remaining hand!
+        const handSums = [0,1,2,3].map(pl => hands[pl].reduce((acc, p) => acc + p.val, 0));
+        const maxH = Math.max(...handSums);
+        const hWin = [0,1,2,3].filter(pl => handSums[pl] === maxH);
+        if (hWin.length === 1) wins[hWin[0]]++;
+        gameOver = true;
+        const bestWins = Math.max(...wins);
+        const champ = wins[0] === bestWins ? "🏆 PARABÉNS! VOCÊ VENCEU O TORNEIO DOS ELEMENTOS!" : "🤖 Um Bot venceu desta vez! Tente equilibrar melhor as 13 rodadas.";
+        msg += ` | 13ª Rodada Final (Mão restante): Você=${handSums[0]}, Fogo=${handSums[1]}, Terra=${handSums[2]}, Vento=${handSums[3]}. ${champ}`;
+      }
+      render();
+      setStatus(msg);
+    }
+
+    function render() {
+      const wheel = document.getElementById("wheelBar");
+      wheel.innerHTML = "";
+      ROUNDS.forEach((eIdx, r) => {
+        const d = document.createElement("div");
+        d.className = `round-dot ${r === roundIdx ? 'current' : ''} ${r < roundIdx ? 'done' : ''}`;
+        d.textContent = eIdx === -1 ? "13: Final" : `${r+1}:${ELEMS[eIdx].icon}`;
+        wheel.appendChild(d);
+      });
+
+      [0,1,2,3].forEach(i => document.getElementById(`w${i}`).textContent = wins[i]);
+      document.getElementById("handCount").textContent = hands[0].length;
+
+      const slots = document.getElementById("playerSlots");
+      slots.innerHTML = "";
+      ELEMS.forEach((el, idx) => {
+        const stored = boards[0][idx];
+        const sum = stored.reduce((a,b) => a+b.val, 0);
+        const div = document.createElement("div");
+        div.className = "elem-slot";
+        div.innerHTML = `
+          <div style="font-size:1.3rem;">${el.icon} <strong>${el.name}</strong></div>
+          <div style="font-size:0.85rem;color:#475569;margin-top:4px;">${stored.length} peça(s) • Soma: <strong>${sum}</strong></div>
+        `;
+        div.onclick = () => placeOnSlot(idx);
+        slots.appendChild(div);
+      });
+
+      const handGrid = document.getElementById("handGrid");
+      handGrid.innerHTML = "";
+      hands[0].forEach((p, i) => {
+        const el = ELEMS[p.elem];
+        const div = document.createElement("div");
+        div.className = `elem-piece ${el.cls} ${selectedHandIdx === i ? 'selected' : ''}`;
+        div.innerHTML = `<span style="font-size:1.2rem;">${el.icon}</span><span style="font-size:1.35rem;">${p.val}</span><small>${p.elem===0?'CURINGA':el.name}</small>`;
+        div.onclick = () => selectHand(i);
+        handGrid.appendChild(div);
+      });
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>

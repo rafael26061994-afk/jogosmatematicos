@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogos Matemáticos PIPA — 6º Ano (Mind Lab Digital)</title>
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    .hero {
+      background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 60%, #1d4ed8 100%);
+      color: #fff;
+      padding: 36px 20px 44px;
+      text-align: center;
+    }
+    .hero h1 { font-size: 2rem; margin-bottom: 8px; }
+    .hero p { max-width: 760px; margin: 0 auto 18px; color: #dbeafe; font-size: 1.02rem; }
+    .hero-pills { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+    .hero-pill {
+      background: rgba(255,255,255,0.14);
+      border: 1px solid rgba(255,255,255,0.25);
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .search-box { flex: 1; min-width: 240px; max-width: 440px; }
+    .games-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .game-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      border: 1.5px solid #e2e8f0;
+      box-shadow: 0 8px 20px -6px rgba(15,23,42,0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .game-card:hover { transform: translateY(-4px); border-color: #2563eb; }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 10px; }
+    .game-icon { font-size: 2.2rem; line-height: 1; }
+    .game-card h3 { font-size: 1.22rem; color: #0f172a; margin-bottom: 6px; }
+    .math-tag {
+      background: #eff6ff;
+      color: #1e40af;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+    .game-card p { font-size: 0.92rem; color: #475569; margin-bottom: 16px; }
+    .play-link {
+      display: block;
+      text-align: center;
+      background: #2563eb;
+      color: #fff;
+      text-decoration: none;
+      padding: 11px;
+      border-radius: 10px;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+    .play-link:hover { background: #1d4ed8; }
+    footer {
+      text-align: center;
+      padding: 24px 16px;
+      color: #64748b;
+      font-size: 0.88rem;
+      border-top: 1px solid #cbd5e1;
+      margin-top: 32px;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .howto-link-btn {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1.5px solid #bfdbfe;
+      padding: 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      font-family: inherit;
+    }
+    .howto-link-btn:hover {
+      background: #dbeafe;
+      border-color: #2563eb;
+    }
+    .catalog-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="hero">
+    <h1>🎲 Jogos Matemáticos PIPA — 6º Ano</h1>
+    <p>Ambiente digital interativo baseado nos jogos de tabuleiro da metodologia Mind Lab (AFMAT02 — Programa PIPA / SEE-MG). Escolha um jogo abaixo para praticar cálculo mental, múltiplos, divisores, frações, geometria e raciocínio lógico!</p>
+    <div class="hero-pills">
+      <span class="hero-pill">📚 6º Ano • Ensino Fundamental</span>
+      <span class="hero-pill">🎯 7 Jogos Completos</span>
+      <span class="hero-pill">🚦 Método Semáforo & Carta-Regra</span>
+      <span class="hero-pill">📱 Celular, Tablet & Computador</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="panel filter-bar">
+      <div>
+        <strong>Catálogo do 6º Ano:</strong> Clique em <em>"Jogar Agora"</em> para abrir o tabuleiro digital com regras visuais e modo 1 ou 2 jogadores.
+      </div>
+      <div class="catalog-actions">
+        <button type="button" class="btn btn-outline" onclick="openGeneralHowTo()" style="padding:8px 14px;font-size:0.88rem;">❓ Como Jogar</button>
+        <input type="text" id="searchInput" class="search-box" placeholder="🔍 Filtrar por jogo ou conteúdo matemático..." oninput="filterGames()" />
+      </div>
+    </div>
+
+    <div class="games-grid" id="gamesGrid">
+      <article class="game-card" id="card_letsgo" data-search="lets go let's go operacoes naturais divisibilidade par impar">
+        <div>
+          <div class="card-top"><span class="game-icon">🎲</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_letsgo\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 1º Bim</span></div></div></div></div></div></div></div></div></div>
+          <h3>Let's Go</h3>
+          <div class="math-tag">Operações com Naturais, Critérios de Divisibilidade e Estimativa</div>
+          <p>Combine as 4 operações (+, −, ×, ÷) usando 3 dados para alcançar alvos numéricos estratégicos e formar uma linha de 4 casas.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('letsgo')">❓ Como Jogar</button>
+          <a href="jogos/lets-go.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_decifrando" data-search="decifrando codigos primos fatoracao divisores">
+        <div>
+          <div class="card-top"><span class="game-icon">🔐</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_decifrando\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 1º Bim</span></div></div>
+          <h3>Decifrando Códigos</h3>
+          <div class="math-tag">Números Primos, Compostos, Fatoração e Divisores</div>
+          <p>Descubra o código secreto de 3 algarismos investigando propriedades de primalidade, divisibilidade e soma de dígitos.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('decifrando')">❓ Como Jogar</button>
+          <a href="jogos/decifrando-codigos.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_gamao" data-search="gamao contagem probabilidade combinatoria dados">
+        <div>
+          <div class="card-top"><span class="game-icon">♟️</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_gamao\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 2º Bim</span></div></div>
+          <h3>Gamão</h3>
+          <div class="math-tag">Contagem, Espaço Amostral de 2 Dados (36 Pares) e Probabilidade</div>
+          <p>Gerencie riscos calculando as somas mais prováveis no lançamento de dois dados para conduzir suas 15 peças até a saída.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('gamao')">❓ Como Jogar</button>
+          <a href="jogos/gamao.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_equilibrio" data-search="equilibrio fracoes equivalentes decimais razao">
+        <div>
+          <div class="card-top"><span class="game-icon">⚖️</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_equilibrio\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 2º Bim</span></div></div>
+          <h3>Equilíbrio</h3>
+          <div class="math-tag">Frações Equivalentes, Números Decimais e Equivalência Numérica</div>
+          <p>Nivele os pratos da balança selecionando frações e decimais equivalentes antes que a pilha desabe!</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('equilibrio')">❓ Como Jogar</button>
+          <a href="jogos/equilibrio.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_formas" data-search="formas e cores poligonos triangulos quadrilateros congruencia">
+        <div>
+          <div class="card-top"><span class="game-icon">🔷</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_formas\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 3º Bim</span></div></div>
+          <h3>Formas e Cores</h3>
+          <div class="math-tag">Polígonos (Triângulos, Quadriláteros, Pentágonos) e Atributos</div>
+          <p>Conecte peças na grade mantendo exatamente um atributo em comum (forma geométrica ou cor) para pontuar em cadeia.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('formas')">❓ Como Jogar</button>
+          <a href="jogos/formas-e-cores.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_elementos" data-search="quatro elementos simetria reflexao rotacao mosaicos">
+        <div>
+          <div class="card-top"><span class="game-icon">🔥</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_elementos\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-6">6º Ano • 3º Bim</span></div></div>
+          <h3>Quatro Elementos</h3>
+          <div class="math-tag">Simetria de Reflexão, Rotação e Mosaicos Geométricos</div>
+          <p>Rotacione e encaixe ladrilhos elementais (Fogo, Água, Terra e Ar) alinhando bordas simétricas e formando ciclos fechados.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('elementos')">❓ Como Jogar</button>
+          <a href="jogos/quatro-elementos.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+
+      <article class="game-card" id="card_mancala" data-search="mancala divisao euclidiana resto multiplos contagem">
+        <div>
+          <div class="card-top"><span class="game-icon">🏺</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="btn-speak-mini" onclick="speakElement(\'card_mancala\')" title="Ler cartão em voz alta">🔊 Ouvir</button><span class="badge badge-both">6º Ano • 4º Bim</span></div></div>
+          <h3>Mancala</h3>
+          <div class="math-tag">Divisão Euclidiana (Quociente e Resto), Múltiplos e Contagem Cíclica</div>
+          <p>Antecipe em qual cavidade cairá a última semente aplicando o resto da divisão para conquistar jogadas extras e capturas.</p>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="howto-link-btn" onclick="openGameHowTo('mancala')">❓ Como Jogar</button>
+          <a href="jogos/mancala.html" class="play-link">▶ Jogar Agora</a>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    Laboratório Digital de Jogos Matemáticos — 6º Ano • Programa PIPA / SEE-MG (Metodologia Mind Lab).
+  </footer>
+
+  <script>
+    function filterGames() {
+      const q = document.getElementById("searchInput").value.toLowerCase().trim();
+      document.querySelectorAll(".game-card").forEach(card => {
+        const match = !q || card.dataset.search.includes(q) || card.textContent.toLowerCase().includes(q);
+        card.style.display = match ? "flex" : "none";
+      });
+    }
+  </script>
+
+  <!-- Modal Como Jogar -->
+  <div class="modal-backdrop" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="portalModalTitle">
+    <div class="modal-card" id="portalModalCard">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;">
+        <h2 id="portalModalTitle" style="border:none;margin:0;padding:0;">❓ Como Jogar</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('portalModalCard')">🔊 Ouvir Instruções</button>
+      </div>
+      <ol id="portalModalSteps"></ol>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;">
+        <button type="button" class="btn btn-secondary" onclick="speakElement('portalModalCard')">🔊 Ler Passo a Passo</button>
+        <a id="portalModalPlayBtn" href="#" class="btn btn-primary" style="flex:1;text-decoration:none;">▶ Jogar Agora</a>
+        <button type="button" class="btn btn-outline" onclick="closeRules()">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/ui.js"></script>
+  <script>
+    const PORTAL_HOWTO = {"letsgo": {"title": "❓ Como Jogar — Let's Go", "steps": ["<strong>Objetivo:</strong> Ser o primeiro jogador a conquistar o topo de <strong>3 palmeiras</strong> (colunas numeradas de 2 a 12).", "<strong>Passo 1 (Rolar Dados):</strong> Clique em <em>Rolar 4 Dados</em> e agrupe os resultados em <strong>dois pares de soma</strong> (ex.: dados 2, 5, 3 e 6 formam 2+5 = 7 e 3+6 = 9).", "<strong>Passo 2 (Escalar):</strong> Escolha uma das combinações de soma exibidas para avançar seus macaquinhos temporários (máximo de 3 colunas ativas por turno).", "<strong>Passo 3 (Parar ou Continuar):</strong> Clique em <strong>Parar e Salvar</strong> para garantir seu progresso, ou em <strong>Continuar</strong> para rolar novamente. Se nenhuma soma servir para seus 3 macaquinhos ativos, você perde o avanço não salvo da rodada!"], "href": "lets-go.html"}, "decifrando": {"title": "❓ Como Jogar — Decifrando Códigos", "steps": ["<strong>Objetivo:</strong> Ser o último jogador a manter pelo menos uma peça do seu código secreta.", "<strong>Passo 1 (Ordenação):</strong> As peças vão de <strong>0 a 11</strong> (pretas e brancas) e ficam sempre em <strong>ordem crescente</strong> da esquerda para a direita. Em caso de empate numérico, a peça <strong>Preta</strong> vem antes da <strong>Branca</strong>.", "<strong>Passo 2 (Peça-Pista):</strong> No início do turno, você compra 1 Peça-Pista do monte central.", "<strong>Passo 3 (Dar Palpite):</strong> Clique em uma peça oculta do oponente e informe o número. Se acertar, ela é revelada e você pode continuar palpitando ou encerrar escondendo sua Peça-Pista. Se errar, sua Peça-Pista entra revelada na sua fila!"], "href": "decifrando-codigos.html"}, "gamao": {"title": "❓ Como Jogar — Gamão", "steps": ["<strong>Objetivo:</strong> Conduzir todas as suas 15 peças até o quadrante final e retirá-las do tabuleiro antes do adversário.", "<strong>Passo 1 (Sentido do Movimento):</strong> As peças Brancas (⚪) movem da casa <strong>24 → 1</strong>; as Roxas (🟣) movem da casa <strong>1 → 24</strong>.", "<strong>Passo 2 (Dados e Duplos):</strong> Role os dois dados, clique na peça e depois na casa de destino. Tirar <strong>dados duplos</strong> (números iguais) garante <strong>4 movimentos</strong> daquele valor!", "<strong>Passo 3 (Bloqueio e Captura):</strong> Casas com 2 ou mais peças inimigas estão bloqueadas. Parar em casa com <strong>1 peça inimiga sozinha</strong> captura essa peça para a barra central."], "href": "gamao.html"}, "equilibrio": {"title": "❓ Como Jogar — Equilíbrio", "steps": ["<strong>Objetivo:</strong> Preencher as 19 casas do tabuleiro hexagonal formando linhas com números iguais de ponta a ponta.", "<strong>Passo 1 (Peça da Rodada):</strong> Em cada uma das 19 rodadas, uma peça hexagonal com 3 direções numéricas (Vertical, Diagonal ↗ e Diagonal ↖) é sorteada.", "<strong>Passo 2 (Posicionar):</strong> Clique em uma casa vazia do seu tabuleiro para encaixar a peça (depois de colocada, não pode mudar de lugar).", "<strong>Passo 3 (Pontuação):</strong> Ao final das 19 jogadas, cada linha com o <strong>mesmo número em todas as casas</strong> vale <em>(nº de casas × valor)</em>. Qualquer número diferente na linha zera aquela linha!"], "href": "equilibrio.html"}, "formas": {"title": "❓ Como Jogar — Formas e Cores", "steps": ["<strong>Objetivo:</strong> Ocupar a maior área (mais quadradinhos) no tabuleiro 22 × 22 (484 casas).", "<strong>Passo 1 (Primeira Jogada):</strong> O jogador Azul deve cobrir o canto superior esquerdo (★); o Vermelho deve cobrir o canto inferior direito (★).", "<strong>Passo 2 (Girar e Espelhar):</strong> Escolha uma peça da bandeja e use <em>Girar</em> ou <em>Espelhar</em> para ajustá-la.", "<strong>Passo 3 (Regra dos Vértices):</strong> Toda nova peça deve tocar pelo menos um <strong>vértice (quina)</strong> de uma peça da <strong>sua própria cor</strong>, mas <strong>nunca pode encostar lado com lado</strong> com peças da sua cor."], "href": "formas-e-cores.html"}, "elementos": {"title": "❓ Como Jogar — Quatro Elementos", "steps": ["<strong>Objetivo:</strong> Somar o maior valor na casa do elemento ativo de cada rodada (Gelo ❄️, Fogo 🔥, Terra 🌿 e Vento 💨).", "<strong>Passo 1 (Ciclo das Rodadas):</strong> As 12 primeiras rodadas seguem a ordem Gelo, Fogo, Terra e Vento (repetindo 3 vezes), seguidas da 13ª Rodada Final.", "<strong>Passo 2 (Jogar Carta):</strong> Coloque uma peça na casa do elemento correspondente (ela pontuará quando chegar a rodada daquele elemento).", "<strong>Passo 3 (Curinga Wizard):</strong> Como Mago do Gelo ❄️, suas peças azuis funcionam como <strong>Curingas</strong> em qualquer casa elemental!"], "href": "quatro-elementos.html"}, "mancala": {"title": "❓ Como Jogar — Mancala", "steps": ["<strong>Objetivo:</strong> Acumular o maior número de sementes no seu armazém (à direita do tabuleiro).", "<strong>Passo 1 (Semeadura):</strong> Escolha uma das suas 6 covas inferiores e distribua todas as sementes dela 1 por 1 no sentido <strong>anti-horário</strong>, passando pelo seu armazém e pulando o do oponente.", "<strong>Passo 2 (Turno Bônus):</strong> Se a última semente cair no <strong>seu próprio armazém</strong>, você joga novamente!", "<strong>Passo 3 (Captura):</strong> Se a última semente cair em uma <strong>cova vazia do seu lado</strong> e a cova oposta tiver sementes, você captura todas para o seu armazém."], "href": "mancala.html"}};
+
+    function openGameHowTo(key) {
+      const data = PORTAL_HOWTO[key];
+      if (!data) return;
+      document.getElementById('portalModalTitle').textContent = data.title;
+      document.getElementById('portalModalSteps').innerHTML = data.steps.map(s => `<li>${s}</li>`).join('');
+      const playBtn = document.getElementById('portalModalPlayBtn');
+      playBtn.href = 'jogos/' + data.href;
+      playBtn.style.display = 'inline-flex';
+      document.getElementById('rulesModal').classList.add('open');
+    }
+
+    function openGeneralHowTo() {
+      document.getElementById('portalModalTitle').textContent = '❓ Como Jogar e Usar Acessibilidade (Voz e Libras)';
+      document.getElementById('portalModalSteps').innerHTML = `
+        <li><strong>Como Jogar:</strong> Clique em <em>❓ Como Jogar</em> em qualquer cartão (ou dentro de cada jogo) para ler ou ouvir as regras passo a passo antes de começar.</li>
+        <li><strong>Ler em Voz Alta (🔊):</strong> Clique em <em>🔊 Ler em Voz Alta</em> na barra superior para ouvir o objetivo, as instruções e o status da partida em português, ou clique em <em>🔊 Ouvir</em> em qualquer cartão.</li>
+        <li><strong>Tradução em Libras (🤟):</strong> Clique em <em>🤟 Libras</em> na barra superior (ou no ícone azul no canto direito) e clique em qualquer texto para vê-lo traduzido pelo intérprete virtual VLibras.</li>
+        <li><strong>Ajuste Visual:</strong> Use <em>A+</em>, <em>A-</em>, <em>⚪ Fundo Branco</em> ou <em>🌓 Alto Contraste</em> conforme sua preferência.</li>
+      `;
+      document.getElementById('portalModalPlayBtn').style.display = 'none';
+      document.getElementById('rulesModal').classList.add('open');
+    }
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>

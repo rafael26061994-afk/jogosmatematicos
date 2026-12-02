@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equilíbrio — Laboratório PIPA (6º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .boards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+      gap: 20px;
+    }
+    .hex-board {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 12px;
+      background: #1e293b;
+      border-radius: 14px;
+    }
+    .hex-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+    }
+    .hex-cell {
+      width: 66px;
+      height: 66px;
+      border-radius: 14px;
+      background: #334155;
+      border: 2px solid #64748b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      transition: 0.15s;
+      position: relative;
+    }
+    .hex-cell.empty:hover { background: #2563eb; border-color: #93c5fd; transform: scale(1.06); }
+    .hex-cell.filled { background: #0f172a; border-color: #cbd5e1; cursor: default; }
+    .strip-v { color: #facc15; font-size: 0.95rem; }
+    .strip-diags { display: flex; gap: 10px; font-size: 0.88rem; }
+    .strip-l { color: #4ade80; }
+    .strip-r { color: #fb923c; }
+    .current-tile-card {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 86px;
+      height: 86px;
+      border-radius: 16px;
+      background: #0f172a;
+      color: #fff;
+      border: 3px solid #f59e0b;
+      font-weight: 800;
+      margin: 8px auto;
+    }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>⬡ Equilíbrio (Mind Lab Digital)</h1>
+        <span>6º Ano • Múltiplos, Soma de Parcelas Iguais e Visão Espacial</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Regra de Pontuação (Múltiplos):</strong> Cada peça possui 3 faixas: <strong>Vertical</strong> (1, 5 ou 9), <strong>Diagonal Esquerda ↗</strong> (2, 6 ou 7) e <strong>Diagonal Direita ↖</strong> (3, 4 ou 8). Ao final das 19 rodadas, uma linha só pontua se tiver o <strong>MESMO número de ponta a ponta</strong> (ex.: 4 peças com 9 = <strong>4 × 9 = 36 pontos</strong>; cores misturadas = <strong>0 pontos</strong>!).
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Equilíbrio</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Preencher as 19 casas do tabuleiro hexagonal formando linhas com números iguais de ponta a ponta.</li>
+        <li><strong>Passo 1 (Peça da Rodada):</strong> Em cada uma das 19 rodadas, uma peça hexagonal com 3 direções numéricas (Vertical, Diagonal ↗ e Diagonal ↖) é sorteada.</li>
+        <li><strong>Passo 2 (Posicionar):</strong> Clique em uma casa vazia do seu tabuleiro para encaixar a peça (depois de colocada, não pode mudar de lugar).</li>
+        <li><strong>Passo 3 (Pontuação):</strong> Ao final das 19 jogadas, cada linha com o <strong>mesmo número em todas as casas</strong> vale <em>(nº de casas × valor)</em>. Qualquer número diferente na linha zera aquela linha!</li>
+      </ol>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Rodada 1/19 — Clique em uma casa vazia do seu tabuleiro para posicionar a peça sorteada!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel" style="text-align:center;">
+      <div style="font-weight:700;color:#334155;">Peça Sorteada da Rodada (<span id="roundNum">1</span>/19):</div>
+      <div class="current-tile-card" id="currentTileBox"></div>
+      <div style="font-size:0.85rem;color:#475569;">🟡 Topo (Vertical) &nbsp;|&nbsp; 🟢 Esquerda (↗) &nbsp;|&nbsp; 🟠 Direita (↖)</div>
+    </div>
+
+    <div class="boards-grid">
+      <div class="panel">
+        <h3 style="text-align:center;margin-bottom:8px;color:#1e3a8a;">🧑‍🎓 Seu Tabuleiro — Pontos: <span id="pScore">0</span></h3>
+        <div class="hex-board" id="playerBoard"></div>
+        <div id="pBreakdown" style="margin-top:10px;font-size:0.85rem;color:#334155;"></div>
+      </div>
+      <div class="panel">
+        <h3 style="text-align:center;margin-bottom:8px;color:#991b1b;">🤖 Tabuleiro da IA — Pontos: <span id="cScore">0</span></h3>
+        <div class="hex-board" id="cpuBoard"></div>
+        <div id="cBreakdown" style="margin-top:10px;font-size:0.85rem;color:#334155;"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Equilíbrio</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
+      </div>
+      <ol>
+        <li>Ambos os jogadores recebem a <strong>mesma peça sorteada</strong> em cada uma das 19 rodadas.</li>
+        <li>Clique em uma casa vazia do seu tabuleiro para posicionar a peça. Depois de colocada, não pode mudar de lugar.</li>
+        <li>Ao completar as 19 casas, somam-se as <strong>15 linhas</strong> (5 verticais, 5 diagonais ↗ e 5 diagonais ↖).</li>
+        <li><strong>Atenção:</strong> Se todos os valores de uma linha forem iguais, você ganha <strong>(nº de casas × valor)</strong>. Se houver um único número diferente na linha, aquela linha vale <strong>ZERO</strong>!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    // 19 hex coordinates (q, r) with max(|q|, |r|, |q+r|) <= 2
+    // Rows by r = -2..2
+    const ROWS = [
+      [{q:0,r:-2},{q:1,r:-2},{q:2,r:-2}],
+      [{q:-1,r:-1},{q:0,r:-1},{q:1,r:-1},{q:2,r:-1}],
+      [{q:-2,r:0},{q:-1,r:0},{q:0,r:0},{q:1,r:0},{q:2,r:0}],
+      [{q:-2,r:1},{q:-1,r:1},{q:0,r:1},{q:1,r:1}],
+      [{q:-2,r:2},{q:-1,r:2},{q:0,r:2}]
+    ];
+    const ALL_CELLS = ROWS.flat();
+    const keyOf = c => `${c.q},${c.r}`;
+
+    let deck = [];
+    let currentTile = null;
+    let pGrid = {};
+    let cGrid = {};
+    let round = 0;
+
+    function buildDeck() {
+      const V = [1, 5, 9], L = [2, 6, 7], R = [3, 4, 8];
+      const all = [];
+      V.forEach(v => L.forEach(l => R.forEach(r => all.push({ v, l, r }))));
+      return all.sort(() => Math.random() - 0.5);
+    }
+
+    function initGame() {
+      deck = buildDeck();
+      pGrid = {};
+      cGrid = {};
+      round = 0;
+      document.getElementById("pBreakdown").innerHTML = "";
+      document.getElementById("cBreakdown").innerHTML = "";
+      nextRound();
+    }
+
+    function nextRound() {
+      if (round >= 19) {
+        finishGame();
+        return;
+      }
+      round++;
+      currentTile = deck.pop();
+      document.getElementById("roundNum").textContent = round;
+      document.getElementById("currentTileBox").innerHTML = `
+        <div class="strip-v">🟡 ${currentTile.v}</div>
+        <div class="strip-diags"><span class="strip-l">🟢 ${currentTile.l}</span><span class="strip-r">🟠 ${currentTile.r}</span></div>
+      `;
+      document.getElementById("statusBanner").textContent =
+        `Rodada ${round}/19 — Clique em uma casa vazia do seu tabuleiro!`;
+      renderBoards();
+    }
+
+    function placePlayer(k) {
+      if (pGrid[k] || round > 19 || !currentTile) return;
+      pGrid[k] = currentTile;
+      placeCpu(currentTile);
+      renderBoards();
+      if (round === 19) {
+        finishGame();
+      } else {
+        nextRound();
+      }
+    }
+
+    function placeCpu(tile) {
+      const emptyKeys = ALL_CELLS.map(keyOf).filter(k => !cGrid[k]);
+      // Simple greedy heuristic: prefer matching existing axis lines
+      let bestK = emptyKeys[0];
+      let bestScore = -1;
+      emptyKeys.forEach(k => {
+        cGrid[k] = tile;
+        const s = scoreBoard(cGrid, true).total;
+        delete cGrid[k];
+        if (s > bestScore) { bestScore = s; bestK = k; }
+      });
+      cGrid[bestK] = tile;
+    }
+
+    function scoreBoard(grid, partial = false) {
+      // 3 axes:
+      // 1) Vertical: constant (2q + r) -> actually let's group by q for one diag, r for other, and s = -q-r!
+      // Wait: visually in pointy-top hex rows (r constant, q increasing left-to-right):
+      // Vertical columns have constant (2*q + r)!
+      // Diagonal / (bottom-left to top-right) has constant q!
+      // Diagonal \ (top-left to bottom-right) has constant s = -q - r!
+      const groups = { v: {}, l: {}, r: {} };
+      ALL_CELLS.forEach(c => {
+        const k = keyOf(c);
+        const vKey = 2 * c.q + c.r;
+        const lKey = c.q;
+        const rKey = -c.q - c.r;
+        (groups.v[vKey] = groups.v[vKey] || []).push(grid[k]?.v ?? null);
+        (groups.l[lKey] = groups.l[lKey] || []).push(grid[k]?.l ?? null);
+        (groups.r[rKey] = groups.r[rKey] || []).push(grid[k]?.r ?? null);
+      });
+
+      let total = 0;
+      const lines = [];
+      [['v', 'Vertical 🟡'], ['l', 'Diag ↗ 🟢'], ['r', 'Diag ↖ 🟠']].forEach(([axis, label]) => {
+        Object.values(groups[axis]).forEach(vals => {
+          const filled = vals.filter(x => x !== null);
+          if (filled.length === 0) return;
+          if (!partial && filled.length < vals.length) return;
+          const allSame = filled.every(x => x === filled[0]);
+          if (allSame && (!partial || filled.length === vals.length)) {
+            const pts = vals.length * filled[0];
+            total += pts;
+            lines.push(`${label}: ${vals.length} × ${filled[0]} = ${pts}`);
+          } else if (partial && allSame) {
+            total += filled.length * filled[0] * 0.5;
+          }
+        });
+      });
+      return { total: Math.round(total), lines };
+    }
+
+    function finishGame() {
+      currentTile = null;
+      const pRes = scoreBoard(pGrid, false);
+      const cRes = scoreBoard(cGrid, false);
+      document.getElementById("pScore").textContent = pRes.total;
+      document.getElementById("cScore").textContent = cRes.total;
+      document.getElementById("pBreakdown").innerHTML =
+        `<strong>Linhas pontuadas:</strong><br>${pRes.lines.length ? pRes.lines.join(" • ") : "Nenhuma linha homogênea completa (0 pts)"}`;
+      document.getElementById("cBreakdown").innerHTML =
+        `<strong>Linhas pontuadas:</strong><br>${cRes.lines.length ? cRes.lines.join(" • ") : "Nenhuma linha homogênea completa (0 pts)"}`;
+
+      const winMsg = pRes.total > cRes.total
+        ? `🏆 VITÓRIA SUA! ${pRes.total} pontos contra ${cRes.total} da IA!`
+        : pRes.total < cRes.total
+        ? `🤖 Vitória da IA (${cRes.total} a ${pRes.total}). Analise as linhas mistas e tente novamente!`
+        : `🤝 EMPATE EXATO em ${pRes.total} pontos!`;
+      document.getElementById("statusBanner").textContent = winMsg;
+    }
+
+    function renderBoards() {
+      renderSingleBoard("playerBoard", pGrid, true);
+      renderSingleBoard("cpuBoard", cGrid, false);
+      if (round < 19) {
+        document.getElementById("pScore").textContent = scoreBoard(pGrid, false).total;
+        document.getElementById("cScore").textContent = scoreBoard(cGrid, false).total;
+      }
+    }
+
+    function renderSingleBoard(elId, grid, interactive) {
+      const container = document.getElementById(elId);
+      container.innerHTML = "";
+      ROWS.forEach(row => {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "hex-row";
+        row.forEach(c => {
+          const k = keyOf(c);
+          const t = grid[k];
+          const cell = document.createElement("div");
+          cell.className = `hex-cell ${t ? 'filled' : 'empty'}`;
+          if (t) {
+            cell.innerHTML = `<div class="strip-v">${t.v}</div><div class="strip-diags"><span class="strip-l">${t.l}</span><span class="strip-r">${t.r}</span></div>`;
+          } else {
+            cell.textContent = "+";
+            if (interactive) cell.onclick = () => placePlayer(k);
+          }
+          rowDiv.appendChild(cell);
+        });
+        container.appendChild(rowDiv);
+      });
+    }
+
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>

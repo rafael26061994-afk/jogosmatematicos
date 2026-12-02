@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Let's Go — Laboratório PIPA (6º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .trees-wrap {
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 6px;
+      background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 100%);
+      padding: 16px 10px;
+      border-radius: 14px;
+      border: 2px solid #86efac;
+      overflow-x: auto;
+    }
+    .tree-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 54px;
+    }
+    .tree-top {
+      font-weight: 800;
+      font-size: 0.95rem;
+      background: #15803d;
+      color: #fff;
+      width: 100%;
+      text-align: center;
+      padding: 4px 0;
+      border-radius: 8px 8px 0 0;
+    }
+    .tree-top.claimed-1 { background: #2563eb; }
+    .tree-top.claimed-2 { background: #dc2626; }
+    .tree-steps {
+      width: 100%;
+      display: flex;
+      flex-direction: column-reverse;
+      background: #fef3c7;
+      border: 1px solid #d97706;
+      border-top: none;
+    }
+    .step-cell {
+      height: 24px;
+      border-top: 1px dashed #fcd34d;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 0.78rem;
+    }
+    .marker {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.65rem;
+      font-weight: 800;
+      color: #fff;
+    }
+    .m-p1 { background: #2563eb; }
+    .m-p2 { background: #dc2626; }
+    .m-temp { outline: 2px dashed #0f172a; transform: scale(1.12); }
+
+    .dice-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .die {
+      width: 54px;
+      height: 54px;
+      border-radius: 12px;
+      background: #fff;
+      border: 2.5px solid #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      font-weight: 800;
+      box-shadow: 0 4px 0 #0f172a;
+    }
+    .pair-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .pair-btn {
+      padding: 12px;
+      border-radius: 10px;
+      border: 2px solid #2563eb;
+      background: #eff6ff;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+    }
+    .pair-btn:hover:not(:disabled) { background: #2563eb; color: #fff; }
+    .pair-btn:disabled { opacity: 0.4; cursor: not-allowed; border-color: #94a3b8; background: #f1f5f9; }
+    .scoreboard {
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .score-pill {
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-weight: 700;
+      border: 2px solid transparent;
+    }
+    .score-pill.active { border-color: #0f172a; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  </style>
+</head>
+<body>
+<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
+    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
+    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
+    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
+    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
+    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
+    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
+    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
+    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
+  </nav>
+  <header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🐒 Let's Go (Mind Lab Digital)</h1>
+        <span>6º Ano • Composição Aditiva, Cálculo Mental e Probabilidade</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="modeSelect" onchange="resetGame()">
+        <option value="cpu">1 Jogador vs IA</option>
+        <option value="2p">2 Jogadores (Local)</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-primary" onclick="resetGame()">↻ Novo Jogo</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="math-box">
+      <strong>Investigação Matemática:</strong> Com 4 dados, há <strong>3 formas</strong> de agrupar dois pares de soma. As colunas centrais (<strong>6, 7 e 8</strong>) têm mais combinações possíveis (maior probabilidade), enquanto as pontas (<strong>2 e 12</strong>) têm apenas 1 combinação (1+1 e 6+6), por isso exigem menos degraus!
+    </div>
+
+    <div class="howto-inline-box" id="howToPlayInline">
+      <div class="howto-inline-header">
+        <strong>❓ Como Jogar — Let's Go</strong>
+        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+      </div>
+      <ol>
+        <li><strong>Objetivo:</strong> Ser o primeiro jogador a conquistar o topo de <strong>3 palmeiras</strong> (colunas numeradas de 2 a 12).</li>
+        <li><strong>Passo 1 (Rolar Dados):</strong> Clique em <em>Rolar 4 Dados</em> e agrupe os resultados em <strong>dois pares de soma</strong> (ex.: dados 2, 5, 3 e 6 formam 2+5 = 7 e 3+6 = 9).</li>
+        <li><strong>Passo 2 (Escalar):</strong> Escolha uma das combinações de soma exibidas para avançar seus macaquinhos temporários (máximo de 3 colunas ativas por turno).</li>
+        <li><strong>Passo 3 (Parar ou Continuar):</strong> Clique em <strong>Parar e Salvar</strong> para garantir seu progresso, ou em <strong>Continuar</strong> para rolar novamente. Se nenhuma soma servir para seus 3 macaquinhos ativos, você perde o avanço não salvo da rodada!</li>
+      </ol>
+    </div>
+
+    <div class="scoreboard">
+      <div id="pill1" class="score-pill active" style="background:#dbeafe;color:#1e3a8a;">
+        🔵 Jogador 1: <span id="wins1">0</span>/3 Palmeira(s)
+      </div>
+      <div id="pill2" class="score-pill" style="background:#fee2e2;color:#991b1b;">
+        🔴 <span id="p2Name">Computador (IA)</span>: <span id="wins2">0</span>/3 Palmeira(s)
+      </div>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Vez do Jogador 1 — Clique em "Rolar 4 Dados" para iniciar!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;align-items:center;">
+        <button class="btn btn-primary" id="btnRoll" onclick="rollDice()">🎲 Rolar 4 Dados</button>
+        <button class="btn btn-secondary" id="btnBank" onclick="bankProgress()" disabled>🛑 Parar e Salvar Avanço</button>
+        <span style="font-size:0.9rem;font-weight:600;color:#475569;">Macaquinhos ativos neste turno: <strong id="activeCount">0/3</strong></span>
+      </div>
+      <div class="dice-row" id="diceRow">
+        <div class="die">?</div><div class="die">?</div><div class="die">?</div><div class="die">?</div>
+      </div>
+      <div class="pair-options" id="pairOptions"></div>
+    </div>
+
+    <div class="panel">
+      <div class="trees-wrap" id="treesWrap"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
+        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Let's Go</h2>
+        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
+      </div>
+      <p><strong>Objetivo:</strong> Ser o primeiro jogador a conquistar o topo de <strong>3 palmeiras</strong> (colunas de 2 a 12).</p>
+      <ol>
+        <li>Na sua vez, role os <strong>4 dados</strong> e forme dois pares de soma (ex.: dados 2, 5, 3, 6 podem virar <strong>2+5=7</strong> e <strong>3+6=9</strong>).</li>
+        <li>Você pode ter no máximo <strong>3 macaquinhos temporários</strong> escalando simultaneamente em um mesmo turno.</li>
+        <li>Após avançar, escolha entre <strong>Parar e Salvar</strong> (fixando os pontos na árvore) ou <strong>Continuar</strong> rolando.</li>
+        <li><strong>Atenção ao risco:</strong> Se rolar os dados e <em>nenhuma</em> soma puder ser usada nos seus 3 macaquinhos ativos (ou em uma nova coluna livre), você perde todo o avanço não salvo deste turno!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi, vamos jogar!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const STEPS = {2:3, 3:5, 4:7, 5:9, 6:11, 7:13, 8:11, 9:9, 10:7, 11:5, 12:3};
+    let saved = {1: {}, 2: {}};
+    let temp = {};
+    let claimed = {}; // col -> 1 or 2
+    let turn = 1;
+    let dice = [];
+    let rolled = false;
+    let gameOver = false;
+
+    function resetGame() {
+      saved = {1: {}, 2: {}};
+      for (let c = 2; c <= 12; c++) { saved[1][c] = 0; saved[2][c] = 0; }
+      temp = {};
+      claimed = {};
+      turn = 1;
+      dice = [];
+      rolled = false;
+      gameOver = false;
+      document.getElementById("p2Name").textContent =
+        document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+      document.getElementById("diceRow").innerHTML = '<div class="die">?</div><div class="die">?</div><div class="die">?</div><div class="die">?</div>';
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = false;
+      document.getElementById("btnBank").disabled = true;
+      updateUI("Vez do Jogador 1 — Clique em 'Rolar 4 Dados'!");
+    }
+
+    function getActiveCols() {
+      return Object.keys(temp).map(Number);
+    }
+
+    function canAdvance(col, extraActiveCols) {
+      if (claimed[col]) return false;
+      const curPos = temp[col] !== undefined ? temp[col] : saved[turn][col];
+      if (curPos >= STEPS[col]) return false;
+      if (temp[col] !== undefined) return true;
+      return extraActiveCols.length < 3;
+    }
+
+    function getValidPairings(d) {
+      const raw = [
+        { s1: d[0]+d[1], l1: `${d[0]}+${d[1]}`, s2: d[2]+d[3], l2: `${d[2]}+${d[3]}` },
+        { s1: d[0]+d[2], l1: `${d[0]}+${d[2]}`, s2: d[1]+d[3], l2: `${d[1]}+${d[3]}` },
+        { s1: d[0]+d[3], l1: `${d[0]}+${d[3]}`, s2: d[1]+d[2], l2: `${d[1]}+${d[2]}` }
+      ];
+      const options = [];
+      raw.forEach((p, idx) => {
+        const active = getActiveCols();
+        // Check if both can be used together
+        let simCols = [...active];
+        let simPos = {...temp};
+        let can1 = false, can2 = false;
+
+        if (!claimed[p.s1]) {
+          const pos1 = simPos[p.s1] !== undefined ? simPos[p.s1] : saved[turn][p.s1];
+          if (pos1 < STEPS[p.s1] && (simCols.includes(p.s1) || simCols.length < 3)) {
+            can1 = true;
+            if (!simCols.includes(p.s1)) simCols.push(p.s1);
+            simPos[p.s1] = pos1 + 1;
+          }
+        }
+        if (!claimed[p.s2]) {
+          const pos2 = simPos[p.s2] !== undefined ? simPos[p.s2] : saved[turn][p.s2];
+          if (pos2 < STEPS[p.s2] && (simCols.includes(p.s2) || simCols.length < 3)) {
+            can2 = true;
+          }
+        }
+
+        if (can1 && can2) {
+          options.push({
+            label: `Usar ${p.s1} (${p.l1}) E ${p.s2} (${p.l2})`,
+            moves: [p.s1, p.s2]
+          });
+        } else {
+          if (canAdvance(p.s1, active)) {
+            options.push({ label: `Usar apenas ${p.s1} (${p.l1})`, moves: [p.s1] });
+          }
+          if (p.s2 !== p.s1 && canAdvance(p.s2, active)) {
+            options.push({ label: `Usar apenas ${p.s2} (${p.l2})`, moves: [p.s2] });
+          }
+        }
+      });
+      // Deduplicate by moves signature
+      const seen = new Set();
+      return options.filter(o => {
+        const key = o.moves.join(",");
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+    }
+
+    function rollDice() {
+      if (gameOver || rolled) return;
+      dice = [1,2,3,4].map(() => Math.floor(Math.random()*6) + 1);
+      rolled = true;
+      document.getElementById("diceRow").innerHTML = dice.map(v => `<div class="die">${v}</div>`).join("");
+      document.getElementById("btnRoll").disabled = true;
+      document.getElementById("btnBank").disabled = true;
+
+      const opts = getValidPairings(dice);
+      const box = document.getElementById("pairOptions");
+      box.innerHTML = "";
+
+      if (opts.length === 0) {
+        updateUI(`💥 Sem jogada válida para ${playerName(turn)}! Avanço temporário perdido.`);
+        setTimeout(() => {
+          temp = {};
+          switchTurn();
+        }, 1500);
+        return;
+      }
+
+      opts.forEach(opt => {
+        const btn = document.createElement("button");
+        btn.className = "pair-btn";
+        btn.textContent = opt.label;
+        btn.onclick = () => applyMove(opt.moves);
+        box.appendChild(btn);
+      });
+
+      if (isCpuTurn()) {
+        setTimeout(() => {
+          // CPU prefers 2 moves, especially closer to top
+          opts.sort((a,b) => b.moves.length - a.moves.length);
+          applyMove(opts[0].moves);
+        }, 900);
+      } else {
+        updateUI(`${playerName(turn)}: Escolha uma combinação de soma abaixo.`);
+      }
+    }
+
+    function applyMove(moves) {
+      moves.forEach(col => {
+        const cur = temp[col] !== undefined ? temp[col] : saved[turn][col];
+        temp[col] = Math.min(STEPS[col], cur + 1);
+      });
+      rolled = false;
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = false;
+      document.getElementById("btnBank").disabled = false;
+      updateUI(`${playerName(turn)} avançou! Deseja 'Parar e Salvar' ou 'Rolar 4 Dados' novamente?`);
+
+      if (isCpuTurn()) {
+        setTimeout(() => {
+          const active = getActiveCols();
+          const reachedTop = active.some(c => temp[c] >= STEPS[c]);
+          if (active.length >= 3 || reachedTop) {
+            bankProgress();
+          } else {
+            rollDice();
+          }
+        }, 950);
+      }
+    }
+
+    function bankProgress() {
+      if (rolled || Object.keys(temp).length === 0) return;
+      Object.entries(temp).forEach(([colStr, pos]) => {
+        const col = Number(colStr);
+        saved[turn][col] = pos;
+        if (pos >= STEPS[col] && !claimed[col]) {
+          claimed[col] = turn;
+        }
+      });
+      temp = {};
+      const wins = countWins(turn);
+      if (wins >= 3) {
+        gameOver = true;
+        document.getElementById("btnRoll").disabled = true;
+        document.getElementById("btnBank").disabled = true;
+        updateUI(`🏆 VITÓRIA DE ${playerName(turn).toUpperCase()}! Conquistou 3 palmeiras!`);
+        return;
+      }
+      switchTurn();
+    }
+
+    function switchTurn() {
+      rolled = false;
+      turn = turn === 1 ? 2 : 1;
+      document.getElementById("pairOptions").innerHTML = "";
+      document.getElementById("btnRoll").disabled = isCpuTurn();
+      document.getElementById("btnBank").disabled = true;
+      updateUI(`Vez de ${playerName(turn)}!`);
+      if (isCpuTurn() && !gameOver) {
+        setTimeout(rollDice, 900);
+      }
+    }
+
+    function isCpuTurn() {
+      return turn === 2 && document.getElementById("modeSelect").value === "cpu";
+    }
+
+    function playerName(p) {
+      if (p === 1) return "Jogador 1";
+      return document.getElementById("modeSelect").value === "cpu" ? "Computador (IA)" : "Jogador 2";
+    }
+
+    function countWins(p) {
+      return Object.values(claimed).filter(v => v === p).length;
+    }
+
+    function updateUI(msg) {
+      document.getElementById("statusBanner").textContent = msg;
+      document.getElementById("wins1").textContent = countWins(1);
+      document.getElementById("wins2").textContent = countWins(2);
+      document.getElementById("activeCount").textContent = `${getActiveCols().length}/3`;
+      document.getElementById("pill1").classList.toggle("active", turn === 1);
+      document.getElementById("pill2").classList.toggle("active", turn === 2);
+
+      const wrap = document.getElementById("treesWrap");
+      wrap.innerHTML = "";
+      for (let c = 2; c <= 12; c++) {
+        const colDiv = document.createElement("div");
+        colDiv.className = "tree-col";
+        const topClass = claimed[c] ? `claimed-${claimed[c]}` : "";
+        const topIcon = claimed[c] === 1 ? "🔵" : claimed[c] === 2 ? "🔴" : "🌴";
+        let stepsHtml = "";
+        for (let s = 1; s <= STEPS[c]; s++) {
+          let marks = "";
+          const p1Pos = (turn === 1 && temp[c] !== undefined) ? temp[c] : saved[1][c];
+          const p2Pos = (turn === 2 && temp[c] !== undefined) ? temp[c] : saved[2][c];
+          if (p1Pos === s) marks += `<span class="marker m-p1 ${turn===1 && temp[c]===s ? 'm-temp':''}">1</span>`;
+          if (p2Pos === s) marks += `<span class="marker m-p2 ${turn===2 && temp[c]===s ? 'm-temp':''}">2</span>`;
+          stepsHtml += `<div class="step-cell">${marks}</div>`;
+        }
+        colDiv.innerHTML = `<div class="tree-top ${topClass}">${topIcon} ${c}</div><div class="tree-steps">${stepsHtml}</div>`;
+        wrap.appendChild(colDiv);
+      }
+    }
+
+    resetGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+</body>
+</html>
