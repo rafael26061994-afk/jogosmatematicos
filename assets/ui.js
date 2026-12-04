@@ -1,7 +1,7 @@
 (function () {
-  const FONT_KEY = 'pipa6_font_pct';
-  const THEME_KEY = 'pipa6_theme_mode';
-  const AUTO_TTS_KEY = 'pipa6_auto_tts';
+  const FONT_KEY = 'pipa_a11y_font_pct';
+  const THEME_KEY = 'pipa_a11y_theme';
+  const AUTO_TTS_KEY = 'pipa_a11y_auto_tts';
 
   let fontPct = parseInt(localStorage.getItem(FONT_KEY) || '100', 10);
   let currentTheme = localStorage.getItem(THEME_KEY) || 'default';
@@ -23,8 +23,10 @@
 
     const btnW = document.getElementById('btnThemeWhite');
     const btnC = document.getElementById('btnThemeContrast');
+    const btnD = document.getElementById('btnThemeDefault');
     if (btnW) btnW.classList.toggle('active', theme === 'white');
     if (btnC) btnC.classList.toggle('active', theme === 'contrast');
+    if (btnD) btnD.classList.toggle('active', theme === 'default');
   }
 
   function cleanTextForSpeech(raw) {
@@ -85,21 +87,21 @@
     const h1 = document.querySelector('h1');
     if (h1) parts.push(h1.innerText);
 
-    const heroP = document.querySelector('.hero p');
-    if (heroP) parts.push(heroP.innerText);
+    const obj = document.getElementById('objectiveSection');
+    if (obj) parts.push(obj.innerText);
 
-    const mathBox = document.querySelector('.math-box');
-    if (mathBox) parts.push(mathBox.innerText);
+    const rules = document.getElementById('rulesSection');
+    if (rules) parts.push(rules.innerText);
 
-    const howtoBox = document.getElementById('howToPlayInline');
-    if (howtoBox) parts.push(howtoBox.innerText);
+    const heroDesc = document.querySelector('.hero p');
+    if (heroDesc && !obj) parts.push(heroDesc.innerText);
 
     const status = document.getElementById('statusBanner');
-    if (status) parts.push('Status atual: ' + status.innerText);
+    if (status) parts.push('Situação atual: ' + status.innerText);
 
-    if (parts.length <= 1) {
+    if (parts.length === 0) {
       const main = document.querySelector('main');
-      if (main) parts.push(main.innerText.slice(0, 1400));
+      if (main) parts.push(main.innerText.slice(0, 1200));
     }
     window.speakText(parts.join('. '));
   };
@@ -109,8 +111,8 @@
     applyFont();
   };
 
-  window.toggleThemeMode = function (mode) {
-    applyTheme(currentTheme === mode ? 'default' : mode);
+  window.setPageTheme = function (theme) {
+    applyTheme(theme);
   };
 
   window.toggleAutoSpeak = function () {
@@ -137,11 +139,19 @@
     if (vwBtn) {
       vwBtn.click();
     } else {
-      window.speakText('O tradutor de Libras está disponível no ícone azul na lateral direita da tela.');
+      window.speakText('O tradutor de Libras está carregando na lateral direita da tela.');
     }
   };
 
   window.openRules = function () {
+    const rulesSec = document.getElementById('rulesSection');
+    if (rulesSec) {
+      rulesSec.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      rulesSec.style.outline = '3px solid #f59e0b';
+      setTimeout(() => { rulesSec.style.outline = ''; }, 1800);
+      window.speakElement('rulesSection');
+      return;
+    }
     const modal = document.getElementById('rulesModal');
     if (modal) modal.classList.add('open');
   };
@@ -154,6 +164,67 @@
   window.addEventListener('click', (e) => {
     const modal = document.getElementById('rulesModal');
     if (e.target === modal) window.closeRules();
+  });
+
+  function injectA11yBar() {
+    if (document.getElementById('pipaA11yBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'pipaA11yBtn';
+    btn.className = 'a11y-toggle';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-controls', 'pipaA11yBar');
+    btn.title = 'Acessibilidade: fonte, contraste, leitura em voz alta e Libras';
+    btn.innerHTML = '♿<span class="sr-only"> Acessibilidade</span>';
+    btn.addEventListener('click', () => window.toggleA11yPanel());
+
+    const bar = document.createElement('nav');
+    bar.id = 'pipaA11yBar';
+    bar.className = 'a11y-bar';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Acessibilidade');
+    bar.innerHTML = `
+      <div class="a11y-head">
+        <strong>♿ Acessibilidade</strong>
+        <button type="button" class="a11y-btn" id="btnCloseA11y" aria-label="Fechar painel de acessibilidade">✕</button>
+      </div>
+      <div class="a11y-grid">
+        <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir fonte">A−</button>
+        <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar fonte">A+</button>
+        <button type="button" class="a11y-btn" id="btnThemeDefault" onclick="setPageTheme('default')">🎨 Padrão</button>
+        <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="setPageTheme('white')">⚪ Fundo branco</button>
+        <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="setPageTheme('contrast')">🌓 Alto contraste</button>
+        <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()">🗣️ Voz Auto: OFF</button>
+        <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()">🔊 Ouvir página</button>
+        <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()">⏹ Parar voz</button>
+        <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()">🤟 Libras</button>
+      </div>`;
+
+    const actions = document.querySelector('.game-topbar .topbar-actions');
+    if (actions) {
+      actions.insertBefore(btn, actions.firstChild);
+    } else {
+      btn.classList.add('a11y-toggle-floating');
+      document.body.appendChild(btn);
+    }
+    document.body.appendChild(bar);
+    document.getElementById('btnCloseA11y').addEventListener('click', () => window.toggleA11yPanel(false));
+    updateAutoSpeakBtn();
+    applyTheme(currentTheme);
+  }
+
+  window.toggleA11yPanel = function (force) {
+    const bar = document.getElementById('pipaA11yBar');
+    const btn = document.getElementById('pipaA11yBtn');
+    if (!bar) return;
+    const open = typeof force === 'boolean' ? force : !bar.classList.contains('open');
+    bar.classList.toggle('open', open);
+    if (btn) btn.setAttribute('aria-expanded', String(open));
+  };
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') window.toggleA11yPanel(false);
   });
 
   function observeStatusBanner() {
@@ -171,6 +242,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
+    injectA11yBar();
     applyFont();
     applyTheme(currentTheme);
     updateAutoSpeakBtn();

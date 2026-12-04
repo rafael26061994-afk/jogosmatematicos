@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Cartão Vermelho — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .objectives-row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin: 10px 0;
+    }
+    .obj-badge {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 800;
+      color: #92400e;
+    }
+    .table-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .jersey-card {
+      border-radius: 10px;
+      padding: 8px 4px;
+      text-align: center;
+      color: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.15);
+      transition: transform 0.15s;
+      border: 2px solid rgba(255,255,255,0.4);
+    }
+    .jersey-card:hover { transform: translateY(-4px); }
+    .c-Azul { background: #2563eb; }
+    .c-Verde { background: #16a34a; }
+    .c-Amarelo { background: #eab308; color: #0f172a; }
+    .c-Vermelho { background: #dc2626; }
+    .c-Roxo { background: #7c3aed; }
+    .c-Preto { background: #1e293b; }
+    .collected-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .mini-jersey {
+      padding: 4px 8px;
+      border-radius: 6px;
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🟥 Cartão Vermelho (Mind Lab Digital)</h1>
+        <span>7º Ano • Razão e Frações Equivalentes no Universo de 72 Cartas</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div><strong>Razão e Frações no Baralho (72 Camisetas):</strong> O conjunto tem 6 cores × 6 números × 2 países (🇧🇷 Brasil e 🇦🇷 Argentina) = <strong>72 cartas</strong>. Cada cor ou número representa <strong>12/72 = 1/6</strong> do baralho, enquanto cada país representa <strong>36/72 = 1/2</strong>! Colete <strong>6 cartas</strong> de um dos seus objetivos secretos.</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>Cada jogador recebe <strong>3 Objetivos Secretos</strong> (1 Cor, 1 Número e 1 País) e <strong>2 Cartões Vermelhos</strong>.</li>
+        <li>Na sua vez, escolha <strong>1 camiseta visível na mesa</strong> para adicionar à sua coleção aberta.</li>
+        <li>Se suspeitar de qual atributo (Cor, Número ou País) o adversário está colecionando, use um <strong>Cartão Vermelho</strong>! Se ele tiver 2 ou mais cartas daquele atributo, perde todas elas e precisa sortear um novo objetivo!</li>
+        <li>Vence quem completar primeiro <strong>6 camisetas</strong> correspondentes a um dos seus objetivos secretos.</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Sua vez! Clique em uma camiseta da mesa para coletar ou use seu Cartão Vermelho para bloquear a IA!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel">
+      <div style="text-align:center;font-weight:800;">🎯 Seus 3 Objetivos Secretos (complete 6 cartas iguais em qualquer um deles):</div>
+      <div class="objectives-row" id="myObjectives"></div>
+      <div style="margin-top:8px;font-weight:700;">Suas Camisetas Coletadas:</div>
+      <div class="collected-strip" id="myCollection"></div>
+    </div>
+
+    <div class="panel">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <strong>🤖 Coleção da IA (Observe o padrão para aplicar Cartão Vermelho!):</strong>
+        <div>
+          <button class="btn btn-danger" id="btnRedCard" onclick="useRedCard()">🟥 Aplicar Cartão Vermelho (<span id="redLeft">2</span> restantes)</button>
+        </div>
+      </div>
+      <div class="collected-strip" id="cpuCollection"></div>
+    </div>
+
+    <div class="panel">
+      <div style="font-weight:700;">🏟️ Mesa Central (<span id="deckCount">56</span> cartas restantes no monte):</div>
+      <div class="table-cards" id="tableCards"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Cartão Vermelho</h2>
+      <ol>
+        <li>Cada jogador recebe <strong>3 Objetivos Secretos</strong> (1 Cor, 1 Número e 1 País) e <strong>2 Cartões Vermelhos</strong>.</li>
+        <li>Na sua vez, escolha <strong>1 camiseta visível na mesa</strong> para adicionar à sua coleção aberta.</li>
+        <li>Se suspeitar de qual atributo (Cor, Número ou País) o adversário está colecionando, use um <strong>Cartão Vermelho</strong>! Se ele tiver 2 ou mais cartas daquele atributo, perde todas elas e precisa sortear um novo objetivo!</li>
+        <li>Vence quem completar primeiro <strong>6 camisetas</strong> correspondentes a um dos seus objetivos secretos.</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const COLORS = ["Azul", "Verde", "Amarelo", "Vermelho", "Roxo", "Preto"];
+    const NUMS = [1, 2, 3, 4, 5, 6];
+    const FLAGS = ["🇧🇷 Brasil", "🇦🇷 Argentina"];
+
+    let deck = [];
+    let table = [];
+    let myHand = [];
+    let cpuHand = [];
+    let myObjs = [];
+    let cpuObjs = [];
+    let redCards = 2;
+    let gameOver = false;
+
+    function randomObjectives() {
+      return [
+        { type: "color", val: COLORS[Math.floor(Math.random()*COLORS.length)], label: "Cor" },
+        { type: "num", val: NUMS[Math.floor(Math.random()*NUMS.length)], label: "Número" },
+        { type: "flag", val: FLAGS[Math.floor(Math.random()*FLAGS.length)], label: "País" }
+      ];
+    }
+
+    function initGame() {
+      deck = [];
+      COLORS.forEach(c => NUMS.forEach(n => FLAGS.forEach(f => deck.push({ color: c, num: n, flag: f }))));
+      deck.sort(() => Math.random() - 0.5);
+      table = deck.splice(0, 16);
+      myHand = [];
+      cpuHand = [];
+      myObjs = randomObjectives();
+      cpuObjs = randomObjectives();
+      redCards = 2;
+      gameOver = false;
+      document.getElementById("btnRedCard").disabled = false;
+      render();
+      setStatus("Sua vez! Escolha uma camiseta da mesa que combine com um dos seus objetivos.");
+    }
+
+    function countMatches(hand, obj) {
+      return hand.filter(c => c[obj.type] === obj.val).length;
+    }
+
+    function checkVictory(hand, objs) {
+      return objs.find(o => countMatches(hand, o) >= 6);
+    }
+
+    function pickCard(idx) {
+      if (gameOver) return;
+      const card = table.splice(idx, 1)[0];
+      myHand.push(card);
+      if (deck.length > 0) table.push(deck.pop());
+
+      const winObj = checkVictory(myHand, myObjs);
+      if (winObj) {
+        gameOver = true;
+        render();
+        setStatus(`🏆 VITÓRIA! Você completou 6 cartas de ${winObj.label}: ${winObj.val}!`);
+        return;
+      }
+
+      render();
+      setStatus("Vez da IA escolher uma camiseta...");
+      setTimeout(cpuTurn, 850);
+    }
+
+    function useRedCard() {
+      if (gameOver || redCards <= 0 || cpuHand.length < 2) {
+        setStatus("⚠️ Aguarde a IA coletar pelo menos 2 cartas para aplicar um Cartão Vermelho!");
+        return;
+      }
+      redCards--;
+      let hitObj = null;
+      cpuObjs.forEach(o => {
+        if (countMatches(cpuHand, o) >= 2) hitObj = o;
+      });
+      if (hitObj) {
+        const before = cpuHand.length;
+        cpuHand = cpuHand.filter(c => c[hitObj.type] !== hitObj.val);
+        const removed = before - cpuHand.length;
+        hitObj.val = hitObj.type === "color" ? COLORS[Math.floor(Math.random()*6)]
+                   : hitObj.type === "num" ? NUMS[Math.floor(Math.random()*6)]
+                   : FLAGS[Math.floor(Math.random()*2)];
+        setStatus(`🟥 CARTÃO VERMELHO CERTEIRO! Você descobriu o objetivo (${hitObj.label}) da IA e eliminou ${removed} carta(s)!`);
+      } else {
+        setStatus("🟥 Cartão Vermelho aplicado, mas a IA ainda não tinha 2 cartas de um objetivo ativo!");
+      }
+      render();
+    }
+
+    function cpuTurn() {
+      if (gameOver || table.length === 0) return;
+      let bestIdx = 0, bestScore = -1;
+      table.forEach((c, i) => {
+        let sc = 0;
+        cpuObjs.forEach(o => { if (c[o.type] === o.val) sc += (countMatches(cpuHand, o) + 1); });
+        if (sc > bestScore) { bestScore = sc; bestIdx = i; }
+      });
+      const chosen = table.splice(bestIdx, 1)[0];
+      cpuHand.push(chosen);
+      if (deck.length > 0) table.push(deck.pop());
+
+      const cpuWin = checkVictory(cpuHand, cpuObjs);
+      if (cpuWin) {
+        gameOver = true;
+        render();
+        setStatus(`🤖 A IA completou 6 cartas de ${cpuWin.label} (${cpuWin.val}) e venceu! Use o Cartão Vermelho antes na próxima!`);
+        return;
+      }
+      render();
+      setStatus("Sua vez! Escolha uma camiseta da mesa.");
+    }
+
+    function render() {
+      document.getElementById("deckCount").textContent = deck.length;
+      document.getElementById("redLeft").textContent = redCards;
+      document.getElementById("btnRedCard").disabled = (redCards <= 0 || gameOver);
+
+      document.getElementById("myObjectives").innerHTML = myObjs.map(o => {
+        const cnt = countMatches(myHand, o);
+        return `<div class="obj-badge">${o.label}: <strong>${o.val}</strong> (${cnt}/6)</div>`;
+      }).join("");
+
+      document.getElementById("myCollection").innerHTML = myHand.length
+        ? myHand.map(c => `<span class="mini-jersey c-${c.color}">${c.flag.split(" ")[0]} #${c.num} ${c.color}</span>`).join("")
+        : "<small style='color:#64748b;'>Nenhuma carta coletada ainda.</small>";
+
+      document.getElementById("cpuCollection").innerHTML = cpuHand.length
+        ? cpuHand.map(c => `<span class="mini-jersey c-${c.color}">${c.flag.split(" ")[0]} #${c.num} ${c.color}</span>`).join("")
+        : "<small style='color:#64748b;'>Nenhuma carta coletada ainda.</small>";
+
+      const tbl = document.getElementById("tableCards");
+      tbl.innerHTML = "";
+      table.forEach((c, idx) => {
+        const div = document.createElement("div");
+        div.className = `jersey-card c-${c.color}`;
+        div.innerHTML = `<div style="font-size:1.1rem;">${c.flag.split(" ")[0]}</div><div style="font-size:1.35rem;">#${c.num}</div><small>${c.color}</small>`;
+        div.onclick = () => pickCard(idx);
+        tbl.appendChild(div);
+      });
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>

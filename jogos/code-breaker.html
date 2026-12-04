@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Code Breaker — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .secret-box {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .code-slot {
+      width: 54px;
+      height: 64px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: #facc15;
+      font-size: 1.7rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid #334155;
+    }
+    .input-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+    .digit-select {
+      width: 62px;
+      height: 54px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      text-align: center;
+      border: 2.5px solid #2563eb;
+      border-radius: 10px;
+    }
+    .notes-strip {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .note-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 2px solid #94a3b8;
+      background: #fff;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .note-btn.eliminated { background: #fee2e2; color: #dc2626; text-decoration: line-through; border-color: #dc2626; }
+    .note-btn.confirmed { background: #dcfce7; color: #16a34a; border-color: #16a34a; }
+    .history-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    .history-table th, .history-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px;
+      text-align: center;
+      font-weight: 700;
+    }
+    .history-table th { background: #0f172a; color: #fff; }
+    .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🎯 Code Breaker (Mind Lab Digital)</h1>
+        <span>7º Ano • Dedução Lógica, Restrições Numéricas e Eliminação</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="levelSelect" onchange="initGame()">
+        <option value="4">Nível 1: Algarismos 1 a 4 (24 senhas)</option>
+        <option value="6" selected>Nível 2: Algarismos 1 a 6 (360 senhas)</option>
+        <option value="10">Nível 3: Algarismos 0 a 9 (5.040 senhas)</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Senha</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div id="combBox"><strong>Análise Combinatória e Restrições:</strong> Descubra a senha de <strong>4 algarismos distintos</strong> em até 10 tentativas. <strong>🎯 Na Mosca</strong> = algarismo certo na posição exata; <strong>🔄 Golpe</strong> = algarismo certo em outra posição.</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>O computador sorteia uma senha secreta de <strong>4 algarismos diferentes</strong> (sem repetição).</li>
+        <li>A cada tentativa, você recebe duas pistas quantitativas:
+          <ul>
+            <li><strong>🎯 Na Mosca:</strong> Quantos dígitos estão corretos e na <em>mesma posição</em>.</li>
+            <li><strong>🔄 Golpe:</strong> Quantos dígitos pertencem à senha, mas estão em <em>posição diferente</em>.</li>
+          </ul>
+        </li>
+        <li>Se uma tentativa retornar <strong>0 Na Mosca e 0 Golpe</strong>, todos os 4 dígitos testados podem ser eliminados imediatamente!</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Tentativa 1/10 — Escolha 4 algarismos diferentes e clique em "Testar Código"!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel" style="text-align:center;">
+      <div class="secret-box" id="secretBox">
+        <div class="code-slot">?</div><div class="code-slot">?</div><div class="code-slot">?</div><div class="code-slot">?</div>
+      </div>
+
+      <div class="input-row" id="selectorsRow"></div>
+      <button class="btn btn-primary" id="btnTest" onclick="submitGuess()">🔍 Testar Código</button>
+
+      <div style="margin-top:14px;font-size:0.85rem;font-weight:700;color:#475569;">
+        Bloco de Eliminação Lógica (clique nos números para marcar: Normal → Descartado → Confirmado):
+      </div>
+      <div class="notes-strip" id="notesStrip"></div>
+    </div>
+
+    <div class="panel">
+      <div class="table-scroll" role="region" aria-label="Histórico de tentativas; deslize horizontalmente para consultar todas as colunas" tabindex="0">
+      <table class="history-table">
+        <thead>
+          <tr><th>#</th><th>Tentativa</th><th>🎯 Na Mosca (Posição Exata)</th><th>🔄 Golpe (Posição Trocada)</th><th>Dedução</th></tr>
+        </thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Code Breaker</h2>
+      <ol>
+        <li>O computador sorteia uma senha secreta de <strong>4 algarismos diferentes</strong> (sem repetição).</li>
+        <li>A cada tentativa, você recebe duas pistas quantitativas:
+          <ul>
+            <li><strong>🎯 Na Mosca:</strong> Quantos dígitos estão corretos e na <em>mesma posição</em>.</li>
+            <li><strong>🔄 Golpe:</strong> Quantos dígitos pertencem à senha, mas estão em <em>posição diferente</em>.</li>
+          </ul>
+        </li>
+        <li>Se uma tentativa retornar <strong>0 Na Mosca e 0 Golpe</strong>, todos os 4 dígitos testados podem ser eliminados imediatamente!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    let secret = [];
+    let attempts = 0;
+    let gameOver = false;
+    let pool = [];
+
+    function initGame() {
+      const mode = Number(document.getElementById("levelSelect").value);
+      pool = mode === 4 ? [1,2,3,4] : mode === 6 ? [1,2,3,4,5,6] : [0,1,2,3,4,5,6,7,8,9];
+      const shuffled = [...pool].sort(() => Math.random() - 0.5);
+      secret = shuffled.slice(0, 4);
+      attempts = 0;
+      gameOver = false;
+
+      document.getElementById("secretBox").innerHTML =
+        '<div class="code-slot">?</div><div class="code-slot">?</div><div class="code-slot">?</div><div class="code-slot">?</div>';
+      document.getElementById("historyBody").innerHTML = "";
+      document.getElementById("btnTest").disabled = false;
+
+      const row = document.getElementById("selectorsRow");
+      row.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const sel = document.createElement("select");
+        sel.className = "digit-select";
+        sel.id = `d${i}`;
+        pool.forEach((n, idx) => {
+          const opt = document.createElement("option");
+          opt.value = n;
+          opt.textContent = n;
+          if (idx === i) opt.selected = true;
+          sel.appendChild(opt);
+        });
+        row.appendChild(sel);
+      }
+
+      const notes = document.getElementById("notesStrip");
+      notes.innerHTML = "";
+      pool.forEach(n => {
+        const b = document.createElement("button");
+        b.className = "note-btn";
+        b.textContent = n;
+        b.dataset.state = "0";
+        b.onclick = () => {
+          const next = (Number(b.dataset.state) + 1) % 3;
+          b.dataset.state = String(next);
+          b.className = "note-btn" + (next === 1 ? " eliminated" : next === 2 ? " confirmed" : "");
+        };
+        notes.appendChild(b);
+      });
+
+      setStatus("Tentativa 1/10 — Escolha 4 algarismos diferentes e teste o código!");
+    }
+
+    function submitGuess() {
+      if (gameOver) return;
+      const guess = [0,1,2,3].map(i => Number(document.getElementById(`d${i}`).value));
+      if (new Set(guess).size < 4) {
+        setStatus("⚠️ A senha não possui algarismos repetidos! Escolha 4 números diferentes.");
+        return;
+      }
+
+      attempts++;
+      let bulls = 0, cows = 0;
+      guess.forEach((val, idx) => {
+        if (secret[idx] === val) bulls++;
+        else if (secret.includes(val)) cows++;
+      });
+
+      const hint = (bulls === 0 && cows === 0)
+        ? "Elimine todos os 4 dígitos!"
+        : (bulls + cows === 4)
+        ? "Os 4 dígitos estão na senha! Falta ordenar."
+        : `${bulls + cows} dígito(s) pertencem à senha.`;
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td>${attempts}</td><td style="letter-spacing:4px;font-size:1.1rem;">${guess.join(" ")}</td><td style="color:#16a34a;">${bulls} 🎯</td><td style="color:#d97706;">${cows} 🔄</td><td>${hint}</td>`;
+      document.getElementById("historyBody").prepend(tr);
+
+      if (bulls === 4) {
+        gameOver = true;
+        revealSecret();
+        setStatus(`🏆 CÓDIGO DECIFRADO em ${attempts} tentativa(s)! Senha: ${secret.join(" - ")}`);
+      } else if (attempts >= 10) {
+        gameOver = true;
+        revealSecret();
+        setStatus(`Fim das 10 tentativas! A senha secreta era ${secret.join(" - ")}.`);
+      } else {
+        setStatus(`Tentativa ${attempts}/10 registrada (${bulls} Na Mosca, ${cows} Golpe). Próxima jogada!`);
+      }
+    }
+
+    function revealSecret() {
+      document.getElementById("btnTest").disabled = true;
+      document.getElementById("secretBox").innerHTML = secret.map(n => `<div class="code-slot">${n}</div>`).join("");
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>

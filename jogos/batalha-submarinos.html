@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Batalha dos Submarinos — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .sea-grids {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+    }
+    .sea-table {
+      border-collapse: collapse;
+      margin: 0 auto;
+      background: #0284c7;
+      user-select: none;
+    }
+    .sea-table th, .sea-table td {
+      width: 31px;
+      height: 31px;
+      text-align: center;
+      border: 1px solid #38bdf8;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .sea-table th {
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    .sea-table th.axis-zero {
+      background: #f59e0b;
+      color: #0f172a;
+    }
+    .sea-cell {
+      cursor: pointer;
+      color: #fff;
+      transition: 0.12s;
+    }
+    .sea-cell:hover { background: #0369a1; }
+    .sea-cell.ship { background: #334155; }
+    .sea-cell.miss { background: #e0f2fe; color: #0284c7; }
+    .sea-cell.hit { background: #dc2626; color: #fff; }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🚢 Batalha dos Submarinos (Mind Lab Digital)</h1>
+        <span>7º Ano • Coordenadas e Plano Cartesiano (4 Quadrantes -5 a +5)</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="coordMode" onchange="initGame()">
+        <option value="cartesian">Modo Plano Cartesiano (-5 a +5)</option>
+        <option value="classic">Modo Clássico (A–J / 1–10)</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Frota</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div id="mathBox"><strong>Plano Cartesiano nos 4 Quadrantes:</strong> No modo cartesiano, cada disparo é um par ordenado <strong>(x, y)</strong> com abscissa <em>x</em> de -5 a +5 e ordenada <em>y</em> de -5 a +5 (excluindo os eixos 0 para formar uma grade 10×10). Observe em qual quadrante (1º, 2º, 3º ou 4º) os submarinos estão escondidos!</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>Cada frota possui <strong>5 submarinos</strong> de tamanhos 4, 3, 3, 2 e 2 casas, posicionados na horizontal ou vertical <strong>sem encostar uns nos outros</strong> (nem na diagonal!).</li>
+        <li>Na sua vez, dispare clicando em uma coordenada do <strong>Radar Adversário</strong>:
+          <ul>
+            <li><strong>💥 ACERTOU / AFUNDOU:</strong> Marca vermelho; se afundar todas as casas de um submarino, você recebe o aviso!</li>
+            <li><strong>💧 ÁGUA:</strong> Marca um "×" claro no mapa.</li>
+          </ul>
+        </li>
+        <li><strong>Modo Plano Cartesiano:</strong> 1º Quadrante (+, +), 2º Quadrante (-, +), 3º Quadrante (-, -), 4º Quadrante (+, -).</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Clique em uma coordenada no Radar Adversário (à direita) para disparar!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="sea-grids">
+      <div class="panel">
+        <h3 style="text-align:center;margin-bottom:8px;color:#1e3a8a;">🛡️ Sua Frota (Submarinos Restantes: <span id="pShips">5</span>)</h3>
+        <div id="playerGrid"></div>
+      </div>
+      <div class="panel">
+        <h3 style="text-align:center;margin-bottom:8px;color:#991b1b;">🎯 Radar Adversário (Submarinos Restantes: <span id="cShips">5</span>)</h3>
+        <div id="cpuGrid"></div>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Batalha dos Submarinos</h2>
+      <ol>
+        <li>Cada frota possui <strong>5 submarinos</strong> de tamanhos 4, 3, 3, 2 e 2 casas, posicionados na horizontal ou vertical <strong>sem encostar uns nos outros</strong> (nem na diagonal!).</li>
+        <li>Na sua vez, dispare clicando em uma coordenada do <strong>Radar Adversário</strong>:
+          <ul>
+            <li><strong>💥 ACERTOU / AFUNDOU:</strong> Marca vermelho; se afundar todas as casas de um submarino, você recebe o aviso!</li>
+            <li><strong>💧 ÁGUA:</strong> Marca um "×" claro no mapa.</li>
+          </ul>
+        </li>
+        <li><strong>Modo Plano Cartesiano:</strong> 1º Quadrante (+, +), 2º Quadrante (-, +), 3º Quadrante (-, -), 4º Quadrante (+, -).</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const FLEET_SIZES = [4, 3, 3, 2, 2];
+    const CART_VALS = [-5, -4, -3, -2, -1, 1, 2, 3, 4, 5];
+    const LETTERS = ['A','B','C','D','E','F','G','H','I','J'];
+
+    let pBoard = [], cBoard = [];
+    let pShots = [], cShots = [];
+    let pShipsList = [], cShipsList = [];
+    let gameOver = false;
+
+    function placeRandomFleet() {
+      const board = Array.from({length: 10}, () => Array(10).fill(0));
+      const ships = [];
+      for (const size of FLEET_SIZES) {
+        let placed = false;
+        while (!placed) {
+          const horiz = Math.random() < 0.5;
+          const r0 = Math.floor(Math.random() * (horiz ? 10 : 10 - size + 1));
+          const c0 = Math.floor(Math.random() * (horiz ? 10 - size + 1 : 10));
+          const cells = [];
+          let ok = true;
+          for (let i = 0; i < size; i++) {
+            const r = r0 + (horiz ? 0 : i);
+            const c = c0 + (horiz ? i : 0);
+            cells.push([r, c]);
+            // Check 3x3 neighborhood (non-adjacent rule from Mind Lab manual)
+            for (let dr = -1; dr <= 1; dr++) {
+              for (let dc = -1; dc <= 1; dc++) {
+                const nr = r + dr, nc = c + dc;
+                if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && board[nr][nc] !== 0) {
+                  ok = false;
+                }
+              }
+            }
+          }
+          if (ok) {
+            cells.forEach(([r, c]) => { board[r][c] = 1; });
+            ships.push({ size, cells, hits: 0 });
+            placed = true;
+          }
+        }
+      }
+      return { board, ships };
+    }
+
+    function formatCoord(r, c) {
+      const mode = document.getElementById("coordMode").value;
+      if (mode === "classic") {
+        return `${LETTERS[r]}${c + 1}`;
+      }
+      const x = CART_VALS[c];
+      const y = -CART_VALS[r]; // Top is +5, Bottom is -5
+      const q = (x > 0 && y > 0) ? "1º Quadrante"
+              : (x < 0 && y > 0) ? "2º Quadrante"
+              : (x < 0 && y < 0) ? "3º Quadrante"
+              : "4º Quadrante";
+      return `(${x > 0 ? '+'+x : x}, ${y > 0 ? '+'+y : y}) [${q}]`;
+    }
+
+    function initGame() {
+      const p = placeRandomFleet();
+      const c = placeRandomFleet();
+      pBoard = p.board; pShipsList = p.ships;
+      cBoard = c.board; cShipsList = c.ships;
+      pShots = Array.from({length: 10}, () => Array(10).fill(0));
+      cShots = Array.from({length: 10}, () => Array(10).fill(0));
+      gameOver = false;
+      renderAll();
+      setStatus("Sua vez! Clique em uma casa do Radar Adversário (à direita) para disparar.");
+    }
+
+    function fireAtCpu(r, c) {
+      if (gameOver || pShots[r][c] !== 0) return;
+      const coordStr = formatCoord(r, c);
+      let msg = "";
+      if (cBoard[r][c] === 1) {
+        pShots[r][c] = 2;
+        const ship = cShipsList.find(s => s.cells.some(([sr, sc]) => sr === r && sc === c));
+        ship.hits++;
+        if (ship.hits === ship.size) {
+          msg = `🔥 AFUNDOU um submarino inimigo de ${ship.size} casas em ${coordStr}!`;
+        } else {
+          msg = `💥 ACERTOU em ${coordStr}!`;
+        }
+      } else {
+        pShots[r][c] = 1;
+        msg = `💧 ÁGUA em ${coordStr}.`;
+      }
+
+      renderAll();
+      if (cShipsList.every(s => s.hits === s.size)) {
+        gameOver = true;
+        setStatus("🏆 VITÓRIA! Você afundou toda a frota adversária!");
+        return;
+      }
+
+      // CPU fires back
+      setTimeout(() => {
+        if (gameOver) return;
+        let cr, cc;
+        // Prefer neighbors of existing hits
+        const targets = [];
+        for (let i = 0; i < 10; i++) {
+          for (let j = 0; j < 10; j++) {
+            if (cShots[i][j] === 2) {
+              [[-1,0],[1,0],[0,-1],[0,1]].forEach(([dr, dc]) => {
+                const ni = i + dr, nj = j + dc;
+                if (ni >= 0 && ni < 10 && nj >= 0 && nj < 10 && cShots[ni][nj] === 0) {
+                  targets.push([ni, nj]);
+                }
+              });
+            }
+          }
+        }
+        if (targets.length > 0) {
+          [cr, cc] = targets[Math.floor(Math.random() * targets.length)];
+        } else {
+          do {
+            cr = Math.floor(Math.random() * 10);
+            cc = Math.floor(Math.random() * 10);
+          } while (cShots[cr][cc] !== 0);
+        }
+
+        const cpuCoord = formatCoord(cr, cc);
+        let cpuMsg = "";
+        if (pBoard[cr][cc] === 1) {
+          cShots[cr][cc] = 2;
+          const ship = pShipsList.find(s => s.cells.some(([sr, sc]) => sr === cr && sc === cc));
+          ship.hits++;
+          cpuMsg = ship.hits === ship.size
+            ? ` 🤖 IA AFUNDOU seu submarino em ${cpuCoord}!`
+            : ` 🤖 IA ACERTOU seu submarino em ${cpuCoord}!`;
+        } else {
+          cShots[cr][cc] = 1;
+          cpuMsg = ` 🤖 IA atirou em ${cpuCoord}: ÁGUA.`;
+        }
+
+        renderAll();
+        if (pShipsList.every(s => s.hits === s.size)) {
+          gameOver = true;
+          setStatus("🤖 A IA afundou sua frota! Clique em 'Nova Frota' para jogar novamente.");
+          return;
+        }
+        setStatus(msg + " |" + cpuMsg);
+      }, 450);
+    }
+
+    function renderGrid(containerId, board, shots, isEnemy) {
+      const mode = document.getElementById("coordMode").value;
+      const colHeaders = mode === "classic"
+        ? ['1','2','3','4','5','6','7','8','9','10']
+        : CART_VALS.map(v => v > 0 ? `+${v}` : `${v}`);
+      const rowHeaders = mode === "classic"
+        ? LETTERS
+        : CART_VALS.map(v => (-v) > 0 ? `+${-v}` : `${-v}`);
+
+      let html = `<table class="sea-table"><tr><th>${mode==='classic'?'':'y\\x'}</th>`;
+      colHeaders.forEach((h, idx) => {
+        const axisCls = (mode === 'cartesian' && (idx === 4 || idx === 5)) ? 'axis-zero' : '';
+        html += `<th class="${axisCls}">${h}</th>`;
+      });
+      html += `</tr>`;
+
+      for (let r = 0; r < 10; r++) {
+        const rAxisCls = (mode === 'cartesian' && (r === 4 || r === 5)) ? 'axis-zero' : '';
+        html += `<tr><th class="${rAxisCls}">${rowHeaders[r]}</th>`;
+        for (let c = 0; c < 10; c++) {
+          let cls = "sea-cell";
+          let content = "";
+          if (!isEnemy && board[r][c] === 1) cls += " ship";
+          if (shots[r][c] === 1) { cls += " miss"; content = "×"; }
+          if (shots[r][c] === 2) { cls += " hit"; content = "🔥"; }
+          const clickAttr = isEnemy ? `onclick="fireAtCpu(${r},${c})"` : "";
+          html += `<td class="${cls}" ${clickAttr}>${content}</td>`;
+        }
+        html += `</tr>`;
+      }
+      html += `</table>`;
+      document.getElementById(containerId).innerHTML = html;
+    }
+
+    function renderAll() {
+      document.getElementById("pShips").textContent = pShipsList.filter(s => s.hits < s.size).length;
+      document.getElementById("cShips").textContent = cShipsList.filter(s => s.hits < s.size).length;
+      renderGrid("playerGrid", pBoard, cShots, false);
+      renderGrid("cpuGrid", cBoard, pShots, true);
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>

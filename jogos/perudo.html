@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Perudo — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .cup-card {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+    .cup-card.active { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,0.2); }
+    .cup-card.out { opacity: 0.45; }
+    .mini-dice {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
+    }
+    .d-face {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 2px solid #0f172a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      background: #f8fafc;
+    }
+    .d-face.match { background: #fef08a; border-color: #d97706; transform: scale(1.1); }
+    .bid-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🥤 Perudo (Mind Lab Digital)</h1>
+        <span>7º Ano • Razão, Proporção Esperada e Probabilidade com Dados</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Novo Torneio</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div id="probBox"><strong>Valor Esperado e Probabilidade:</strong> Com <strong>N</strong> dados na mesa e o <strong>Ás (1) como curinga</strong>, cada face de 2 a 6 aparece com probabilidade <strong>2/6 = 1/3</strong> (a própria face ou o 1). Assim, o valor esperado de uma face é aproximadamente <strong>N ÷ 3</strong>!</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>Cada jogador começa com <strong>5 dados</strong> secretos sob seu copo. Os <strong>Ases (1)</strong> são curingas (contam como qualquer face!).</li>
+        <li>Na sua vez, você deve <strong>aumentar o lance anterior</strong> (aumentando a quantidade de dados OU mantendo a quantidade e subindo o valor da face) OU gritar <strong>"DUVIDO!"</strong>.</li>
+        <li>Ao duvidar, todos os copos são levantados e contam-se todos os dados daquela face + todos os Ases (1).</li>
+        <li>Se houver <strong>pelo menos</strong> a quantidade apostada, quem duvidou perde 1 dado; se houver <strong>menos</strong>, quem fez o lance perde 1 dado!</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Nova rodada! Observe seus dados e faça o primeiro lance ou desafie o lance anterior.</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="players-grid" id="playersGrid"></div>
+
+    <div class="panel" style="text-align:center;">
+      <div id="currentBidDisplay" style="font-size:1.15rem;font-weight:800;color:#1e3a8a;margin-bottom:8px;">
+        Lance atual na mesa: Nenhum (Você abre a rodada!)
+      </div>
+      <div class="bid-controls">
+        <label>Quantidade: <input type="number" id="bidQty" min="1" max="20" value="2" style="width:72px;" /></label>
+        <label>Face do Dado:
+          <select id="bidFace">
+            <option value="2">Face 2</option>
+            <option value="3">Face 3</option>
+            <option value="4">Face 4</option>
+            <option value="5">Face 5</option>
+            <option value="6">Face 6</option>
+            <option value="1">Face 1 (Ás / Paco)</option>
+          </select>
+        </label>
+        <button class="btn btn-primary" id="btnBid" onclick="playerBid()">📢 Fazer Lance</button>
+        <button class="btn btn-danger" id="btnDoubt" onclick="callDoubt(0)" disabled>🚨 DUVIDO! (Levantar Copos)</button>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Perudo</h2>
+      <ol>
+        <li>Cada jogador começa com <strong>5 dados</strong> secretos sob seu copo. Os <strong>Ases (1)</strong> são curingas (contam como qualquer face!).</li>
+        <li>Na sua vez, você deve <strong>aumentar o lance anterior</strong> (aumentando a quantidade de dados OU mantendo a quantidade e subindo o valor da face) OU gritar <strong>"DUVIDO!"</strong>.</li>
+        <li>Ao duvidar, todos os copos são levantados e contam-se todos os dados daquela face + todos os Ases (1).</li>
+        <li>Se houver <strong>pelo menos</strong> a quantidade apostada, quem duvidou perde 1 dado; se houver <strong>menos</strong>, quem fez o lance perde 1 dado!</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    let players = [];
+    let turn = 0;
+    let currentBid = null;
+    let revealed = false;
+    let gameOver = false;
+
+    function initGame() {
+      players = [
+        { name: "Você 🧑‍🎓", dice: [], isHuman: true },
+        { name: "Bot Ana 🤖", dice: [], isHuman: false },
+        { name: "Bot Caio 🤖", dice: [], isHuman: false },
+        { name: "Bot Lia 🤖", dice: [], isHuman: false }
+      ];
+      players.forEach(p => { p.dice = Array.from({length: 5}, () => rollOne()); });
+      turn = 0;
+      gameOver = false;
+      startRound(0);
+    }
+
+    function rollOne() { return Math.floor(Math.random()*6) + 1; }
+
+    function totalDiceInPlay() {
+      return players.reduce((acc, p) => acc + p.dice.length, 0);
+    }
+
+    function startRound(starterIdx) {
+      while (players[starterIdx].dice.length === 0) starterIdx = (starterIdx + 1) % 4;
+      players.forEach(p => { p.dice = p.dice.map(() => rollOne()); });
+      currentBid = null;
+      revealed = false;
+      turn = starterIdx;
+      const tot = totalDiceInPlay();
+      document.getElementById("probBox").innerHTML =
+        `<strong>Total de dados na mesa: ${tot}.</strong> Com Ases (1) como curingas, o valor esperado para qualquer face (2 a 6) é <strong>${tot} × (1/3) ≈ ${(tot/3).toFixed(1)} dados</strong>.`;
+      updateControls();
+      render();
+      if (!players[turn].isHuman) {
+        setStatus(`Nova rodada! ${players[turn].name} está analisando as probabilidades...`);
+        setTimeout(cpuTurn, 1000);
+      } else {
+        setStatus("Sua vez de abrir os lances! Observe seus dados e escolha quantidade e face.");
+      }
+    }
+
+    function isValidRaise(qty, face) {
+      if (!currentBid) return qty >= 1;
+      if (qty > currentBid.qty) return true;
+      if (qty === currentBid.qty && face > currentBid.face && currentBid.face !== 1) return true;
+      return false;
+    }
+
+    function playerBid() {
+      if (gameOver || turn !== 0 || revealed) return;
+      const qty = Number(document.getElementById("bidQty").value);
+      const face = Number(document.getElementById("bidFace").value);
+      if (!isValidRaise(qty, face)) {
+        setStatus("⚠️ Lance inválido! Aumente a quantidade ou escolha uma face maior.");
+        return;
+      }
+      registerBid(0, qty, face);
+    }
+
+    function registerBid(playerIdx, qty, face) {
+      currentBid = { qty, face, bidder: playerIdx };
+      do { turn = (turn + 1) % 4; } while (players[turn].dice.length === 0);
+      updateControls();
+      render();
+      setStatus(`${players[playerIdx].name} apostou: "${qty} dado(s) de face ${face}". Vez de ${players[turn].name}!`);
+      if (!players[turn].isHuman && !gameOver) {
+        setTimeout(cpuTurn, 1100);
+      }
+    }
+
+    function cpuTurn() {
+      if (gameOver || players[turn].isHuman || revealed) return;
+      const tot = totalDiceInPlay();
+      const myDice = players[turn].dice;
+      const expectedTotal = Math.round(tot / 3) + 1;
+
+      if (currentBid && (currentBid.qty > expectedTotal || (currentBid.qty === expectedTotal && Math.random() < 0.55))) {
+        callDoubt(turn);
+        return;
+      }
+
+      if (!currentBid) {
+        const bestFace = myDice.find(d => d !== 1) || 4;
+        registerBid(turn, Math.max(1, Math.floor(tot / 4)), bestFace);
+      } else if (currentBid.face < 6 && currentBid.face !== 1 && Math.random() < 0.5) {
+        registerBid(turn, currentBid.qty, currentBid.face + 1);
+      } else {
+        registerBid(turn, currentBid.qty + 1, currentBid.face);
+      }
+    }
+
+    function callDoubt(challengerIdx) {
+      if (!currentBid || revealed || gameOver) return;
+      revealed = true;
+      updateControls();
+      render();
+
+      const targetFace = currentBid.face;
+      let actualCount = 0;
+      players.forEach(p => {
+        p.dice.forEach(d => {
+          if (d === targetFace || (targetFace !== 1 && d === 1)) actualCount++;
+        });
+      });
+
+      const bidderIdx = currentBid.bidder;
+      const bidSuccess = actualCount >= currentBid.qty;
+      const loserIdx = bidSuccess ? challengerIdx : bidderIdx;
+      players[loserIdx].dice.pop();
+
+      const alive = players.filter(p => p.dice.length > 0);
+      if (alive.length === 1) {
+        gameOver = true;
+        render();
+        setStatus(`🏆 CAMPEÃO DO PERUDO: ${alive[0].name}! (Havia ${actualCount} dado(s) de face ${targetFace} na mesa).`);
+        return;
+      }
+
+      setStatus(`🚨 ${players[challengerIdx].name} DUVIDOU! Lance: ${currentBid.qty}×[${targetFace}] | Real na mesa: ${actualCount}×[${targetFace}]. ${players[loserIdx].name} perdeu 1 dado!`);
+      setTimeout(() => startRound(loserIdx), 3200);
+    }
+
+    function updateControls() {
+      const isHumanTurn = (turn === 0 && !revealed && !gameOver);
+      document.getElementById("btnBid").disabled = !isHumanTurn;
+      document.getElementById("btnDoubt").disabled = !(isHumanTurn && currentBid !== null);
+      if (currentBid) {
+        document.getElementById("bidQty").value = currentBid.qty + 1;
+        document.getElementById("currentBidDisplay").textContent =
+          `Lance atual: ${currentBid.qty} dado(s) de face [${currentBid.face}] por ${players[currentBid.bidder].name}`;
+      } else {
+        document.getElementById("bidQty").value = 2;
+        document.getElementById("currentBidDisplay").textContent = "Lance atual: Nenhum (Abertura da rodada)";
+      }
+    }
+
+    function render() {
+      const grid = document.getElementById("playersGrid");
+      grid.innerHTML = "";
+      players.forEach((p, idx) => {
+        const card = document.createElement("div");
+        card.className = `cup-card ${turn === idx ? 'active' : ''} ${p.dice.length === 0 ? 'out' : ''}`;
+        const showDice = p.isHuman || revealed;
+        const diceHtml = p.dice.map(d => {
+          const isMatch = revealed && currentBid && (d === currentBid.face || (currentBid.face !== 1 && d === 1));
+          return `<div class="d-face ${isMatch ? 'match' : ''}">${showDice ? d : '?'}</div>`;
+        }).join("");
+        card.innerHTML = `<strong>${p.name}</strong><div>${p.dice.length} dado(s)</div><div class="mini-dice">${diceHtml}</div>`;
+        grid.appendChild(card);
+      });
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>

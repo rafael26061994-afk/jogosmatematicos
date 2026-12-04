@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Ratinhos — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .track-wrap {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 5px;
+      background: #fef3c7;
+      padding: 12px 8px;
+      border-radius: 14px;
+      border: 2px solid #f59e0b;
+      overflow-x: auto;
+    }
+    .track-cell {
+      min-width: 54px;
+      min-height: 92px;
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .track-cell.cheese { background: #fef08a; border-color: #eab308; }
+    .mouse-chip {
+      padding: 3px 6px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.78rem;
+      cursor: pointer;
+      width: 100%;
+      text-align: center;
+      margin: 1px 0;
+    }
+    .mouse-chip.p1 { background: #2563eb; }
+    .mouse-chip.p2 { background: #dc2626; }
+    .mouse-chip.selectable { outline: 3px solid #f59e0b; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { transform: scale(1.06); } }
+    .die-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 2px solid #0f172a;
+      background: #fff;
+      font-weight: 800;
+      cursor: pointer;
+      margin: 0 5px;
+    }
+    .die-pill.active { background: #dbeafe; border-color: #2563eb; }
+    .die-pill.used { opacity: 0.35; pointer-events: none; }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🧀 Ratinhos (Mind Lab Digital)</h1>
+        <span>7º Ano • Valores Ocultos (1 a 7), Incógnitas e Álgebra Inicial</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Nova Partida</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div id="algebraBox"><strong>Modelagem Algébrica:</strong> Cada equipe possui 7 ratinhos com valores de <strong>1 a 7</strong> (soma total = 28). Os valores dos ratinhos adversários são <strong>incógnitas (x)</strong> até serem capturados ou chegarem ao Queijo!</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>Cada jogador tem <strong>7 ratinhos</strong> numerados secretamente de <strong>1 a 7</strong> nas casas iniciais (1 a 7) rumo ao <strong>Queijo (casa 12)</strong>.</li>
+        <li>Role os dois dados: um comum (<strong>1 a 6</strong>) e um especial (<strong>0 a 5</strong>). Se tirar 0, move apenas um ratinho; caso contrário, deve mover <strong>dois ratinhos diferentes</strong>.</li>
+        <li><strong>Captura:</strong> Se o seu ratinho <em>ultrapassar</em> ou <em>parar na mesma casa</em> de um ratinho oponente, o ratinho adversário é capturado e seu valor secreto (x) soma aos seus pontos!</li>
+        <li><strong>Queijo:</strong> Ao alcançar a casa 12 (Queijo), o ratinho sai do tabuleiro e soma seu próprio valor ao dono.</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:center;gap:20px;flex-wrap:wrap;margin-bottom:12px;font-weight:800;">
+      <span style="background:#dbeafe;color:#1e3a8a;padding:8px 16px;border-radius:10px;">🔵 Seus Pontos: <span id="score1">0</span></span>
+      <span style="background:#fee2e2;color:#991b1b;padding:8px 16px;border-radius:10px;">🔴 Pontos da IA: <span id="score2">0</span></span>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Clique em 'Rolar Dados' (1 dado comum [1-6] e 1 dado especial [0-5])!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel" style="text-align:center;">
+      <button class="btn btn-primary" id="btnRoll" onclick="rollDice()">🎲 Rolar Dados (1–6 e 0–5)</button>
+      <div id="diceArea" style="margin-top:10px;"></div>
+    </div>
+
+    <div class="panel">
+      <div class="track-wrap" id="trackWrap"></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Ratinhos</h2>
+      <ol>
+        <li>Cada jogador tem <strong>7 ratinhos</strong> numerados secretamente de <strong>1 a 7</strong> nas casas iniciais (1 a 7) rumo ao <strong>Queijo (casa 12)</strong>.</li>
+        <li>Role os dois dados: um comum (<strong>1 a 6</strong>) e um especial (<strong>0 a 5</strong>). Se tirar 0, move apenas um ratinho; caso contrário, deve mover <strong>dois ratinhos diferentes</strong>.</li>
+        <li><strong>Captura:</strong> Se o seu ratinho <em>ultrapassar</em> ou <em>parar na mesma casa</em> de um ratinho oponente, o ratinho adversário é capturado e seu valor secreto (x) soma aos seus pontos!</li>
+        <li><strong>Queijo:</strong> Ao alcançar a casa 12 (Queijo), o ratinho sai do tabuleiro e soma seu próprio valor ao dono.</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    // Track positions: 0..11 (12 = Cheese!)
+    let mice = []; // { id, owner: 1|2, val: 1..7, pos: 0..11, active: true }
+    let scores = { 1: 0, 2: 0 };
+    let turn = 1;
+    let dicePool = []; // [{val, used}]
+    let selectedDieIdx = null;
+    let movedIdsThisTurn = new Set();
+    let gameOver = false;
+
+    function initGame() {
+      mice = [];
+      const vals1 = [1,2,3,4,5,6,7].sort(() => Math.random() - 0.5);
+      const vals2 = [1,2,3,4,5,6,7].sort(() => Math.random() - 0.5);
+      for (let i = 0; i < 7; i++) {
+        mice.push({ id: `1-${i}`, owner: 1, val: vals1[i], pos: i, active: true });
+        mice.push({ id: `2-${i}`, owner: 2, val: vals2[i], pos: i, active: true });
+      }
+      scores = { 1: 0, 2: 0 };
+      turn = 1;
+      dicePool = [];
+      selectedDieIdx = null;
+      movedIdsThisTurn.clear();
+      gameOver = false;
+      document.getElementById("btnRoll").disabled = false;
+      render();
+      setStatus("Sua vez! Clique em 'Rolar Dados' para movimentar seus ratinhos.");
+    }
+
+    function rollDice() {
+      if (gameOver || dicePool.some(d => !d.used)) return;
+      const d1 = Math.floor(Math.random()*6) + 1;
+      const d2 = Math.floor(Math.random()*6); // 0 to 5
+      movedIdsThisTurn.clear();
+      const myActive = mice.filter(m => m.owner === turn && m.active);
+      if (myActive.length === 1) {
+        dicePool = [{ val: Math.max(d1, d2), used: false }];
+      } else {
+        dicePool = [];
+        if (d1 > 0) dicePool.push({ val: d1, used: false });
+        if (d2 > 0) dicePool.push({ val: d2, used: false });
+      }
+      selectedDieIdx = dicePool.findIndex(d => !d.used);
+      document.getElementById("btnRoll").disabled = true;
+      render();
+
+      if (dicePool.length === 0) {
+        setStatus("Tirou 0! Nenhum movimento neste dado. Passando turno...");
+        setTimeout(endTurn, 1100);
+        return;
+      }
+
+      if (turn === 2) {
+        setTimeout(cpuMoveStep, 800);
+      } else {
+        setStatus(`Dados: [${d1}] e [${d2}]. Selecione um dado e clique em um dos seus ratinhos azuis!`);
+      }
+    }
+
+    function selectDie(idx) {
+      if (turn !== 1 || dicePool[idx].used) return;
+      selectedDieIdx = idx;
+      render();
+    }
+
+    function clickMouse(mouseId) {
+      if (gameOver || turn !== 1 || selectedDieIdx === null) return;
+      const m = mice.find(x => x.id === mouseId);
+      if (!m || !m.active || m.owner !== 1) return;
+      const myActiveCount = mice.filter(x => x.owner === 1 && x.active).length;
+      if (movedIdsThisTurn.has(m.id) && myActiveCount > 1) {
+        setStatus("⚠️ Você deve mover dois ratinhos diferentes neste turno!");
+        return;
+      }
+      applyMouseMove(m, selectedDieIdx);
+    }
+
+    function applyMouseMove(m, dieIdx) {
+      const steps = dicePool[dieIdx].val;
+      const oldPos = m.pos;
+      const newPos = Math.min(12, oldPos + steps);
+      dicePool[dieIdx].used = true;
+      movedIdsThisTurn.add(m.id);
+
+      let eventMsgs = [];
+      // Check captures on intermediate or landing squares (pos > oldPos && pos <= newPos && pos < 12)
+      mice.forEach(other => {
+        if (other.active && other.id !== m.id && other.pos > oldPos && other.pos <= newPos && newPos < 12) {
+          other.active = false;
+          if (other.owner !== m.owner) {
+            scores[m.owner] += other.val;
+            eventMsgs.push(`🎯 Capturou rato inimigo de valor secreto x = ${other.val}! (+${other.val} pts)`);
+            document.getElementById("algebraBox").innerHTML =
+              `<strong>Equação da Captura:</strong> Placar anterior + <em>x</em> = ${scores[m.owner]} ⇒ A incógnita revelada foi <strong>x = ${other.val}</strong>!`;
+          } else {
+            eventMsgs.push(`💥 Atropelou próprio rato (0 pts).`);
+          }
+        }
+      });
+
+      m.pos = newPos;
+      if (newPos >= 12) {
+        m.active = false;
+        scores[m.owner] += m.val;
+        eventMsgs.push(`🧀 Rato de valor ${m.val} chegou ao QUEIJO! (+${m.val} pts)`);
+      }
+
+      // Check end game
+      const p1Left = mice.filter(x => x.owner === 1 && x.active).length;
+      const p2Left = mice.filter(x => x.owner === 2 && x.active).length;
+      if (p1Left === 0 || p2Left === 0) {
+        gameOver = true;
+        render();
+        const win = scores[1] > scores[2]
+          ? `🏆 VITÓRIA SUA! ${scores[1]} pontos contra ${scores[2]} da IA!`
+          : scores[2] > scores[1]
+          ? `🤖 Vitória da IA (${scores[2]} a ${scores[1]})!`
+          : `🤝 EMPATE EXATO em ${scores[1]} pontos!`;
+        setStatus(win);
+        return;
+      }
+
+      selectedDieIdx = dicePool.findIndex(d => !d.used);
+      render();
+
+      if (eventMsgs.length) setStatus(eventMsgs.join(" "));
+
+      if (selectedDieIdx === -1) {
+        setTimeout(endTurn, 900);
+      } else if (turn === 2) {
+        setTimeout(cpuMoveStep, 800);
+      }
+    }
+
+    function cpuMoveStep() {
+      if (gameOver || turn !== 2 || selectedDieIdx === null) return;
+      const myMice = mice.filter(x => x.owner === 2 && x.active);
+      const candidates = myMice.filter(m => !movedIdsThisTurn.has(m.id) || myMice.length === 1);
+      if (!candidates.length) { endTurn(); return; }
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      applyMouseMove(chosen, selectedDieIdx);
+    }
+
+    function endTurn() {
+      if (gameOver) return;
+      turn = turn === 1 ? 2 : 1;
+      dicePool = [];
+      selectedDieIdx = null;
+      document.getElementById("btnRoll").disabled = (turn === 2);
+      render();
+      if (turn === 2) {
+        setStatus("🤖 Vez da IA rolar os dados...");
+        setTimeout(rollDice, 800);
+      } else {
+        setStatus("Sua vez! Clique em 'Rolar Dados'.");
+      }
+    }
+
+    function render() {
+      document.getElementById("score1").textContent = scores[1];
+      document.getElementById("score2").textContent = scores[2];
+
+      const diceArea = document.getElementById("diceArea");
+      diceArea.innerHTML = dicePool.map((d, idx) =>
+        `<span class="die-pill ${selectedDieIdx===idx?'active':''} ${d.used?'used':''}" onclick="selectDie(${idx})">
+          🎲 Dado ${idx+1}: <strong>+${d.val}</strong>
+        </span>`
+      ).join("");
+
+      const track = document.getElementById("trackWrap");
+      track.innerHTML = "";
+      for (let pos = 0; pos <= 12; pos++) {
+        const cell = document.createElement("div");
+        cell.className = `track-cell ${pos === 12 ? 'cheese' : ''}`;
+        const here = mice.filter(m => m.active && m.pos === pos);
+        const chipsHtml = here.map(m => {
+          const canClick = !gameOver && turn === 1 && m.owner === 1 && selectedDieIdx !== null;
+          const label = m.owner === 1 ? `🔵 ${m.val}` : `🔴 x`;
+          return `<div class="mouse-chip p${m.owner} ${canClick?'selectable':''}" onclick="clickMouse('${m.id}')">${label}</div>`;
+        }).join("");
+        cell.innerHTML = `<div>${pos === 12 ? '🧀 12' : 'Casa ' + pos}</div><div style="width:100%;">${chipsHtml}</div>`;
+        track.appendChild(cell);
+      }
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>

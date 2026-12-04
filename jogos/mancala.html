@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
   <title>Mancala — Laboratório PIPA (6º e 7º Anos)</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <style>
@@ -60,20 +64,28 @@
     .pit.target-hint { outline: 4px dashed #4ade80; }
     .pit .cnt { font-size: 1.35rem; }
     .pit small { font-size: 0.68rem; color: #fcd34d; }
+    @media (max-width: 640px) {
+      .mancala-board {
+        width: 100%;
+        box-sizing: border-box;
+        grid-template-columns: minmax(44px, 54px) minmax(0, 1fr) minmax(44px, 54px);
+        gap: 6px;
+        padding: 8px;
+        border-width: 4px;
+        overflow: hidden;
+      }
+      .pits-area { min-width: 0; gap: 8px; }
+      .pits-row { min-width: 0; gap: 4px; }
+      .pit { min-width: 0; border-width: 2px; }
+      .pit .cnt { font-size: clamp(0.75rem, 3.5vw, 1rem); }
+      .pit small { font-size: clamp(0.42rem, 1.8vw, 0.55rem); }
+      .kalaha { min-width: 0; padding: 6px 2px; border-width: 2px; font-size: 0.68rem; }
+      .kalaha .big-num { font-size: 1.35rem; }
+    }
   </style>
 </head>
 <body>
-<nav class="a11y-bar" aria-label="Barra de Acessibilidade, Voz e Libras">
-    <button type="button" class="a11y-btn" onclick="changeFontSize(10)" title="Aumentar letra">A+</button>
-    <button type="button" class="a11y-btn" onclick="changeFontSize(-10)" title="Diminuir letra">A-</button>
-    <button type="button" class="a11y-btn" id="btnThemeWhite" onclick="toggleThemeMode('white')" title="Alternar Fundo Branco">⚪ Fundo Branco</button>
-    <button type="button" class="a11y-btn" id="btnThemeContrast" onclick="toggleThemeMode('contrast')" title="Alternar Alto Contraste">🌓 Alto Contraste</button>
-    <button type="button" class="a11y-btn tts-btn" onclick="speakWholePage()" title="Ler página em voz alta">🔊 Ler em Voz Alta</button>
-    <button type="button" class="a11y-btn tts-stop" onclick="stopSpeaking()" title="Parar leitura">⏹️ Parar</button>
-    <button type="button" class="a11y-btn" id="btnAutoSpeak" onclick="toggleAutoSpeak()" title="Narração automática das jogadas">🗣️ Voz Auto: OFF</button>
-    <button type="button" class="a11y-btn libras-btn" onclick="openVLibras()" title="Ativar intérprete de Libras">🤟 Libras</button>
-  </nav>
-  <header class="game-topbar">
+<header class="game-topbar">
     <div class="brand">
       <a href="../index.html" class="btn-back">← Portal</a>
       <div class="game-title-wrap">
@@ -90,28 +102,34 @@
         <option value="2p">2 Jogadores (Local)</option>
         <option value="cpu">1 Jogador vs IA</option>
       </select>
-      <button class="btn btn-accent" onclick="openRules()">❓ Como Jogar</button>
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
       <button class="btn btn-primary" onclick="resetGame()">↻ Reiniciar</button>
     </div>
   </header>
 
   <main class="container">
-    <div class="math-box" id="mathBox">
-      <strong>Previsão de Destino (Divisão com Resto por 13):</strong> Como o semeio pula o armazém adversário, uma volta completa passa por <strong>13 casas</strong>. Passe o cursor (ou toque) sobre uma cova para prever em qual casa cairá a última semente!
-    </div>
-
-    <div class="howto-inline-box" id="howToPlayInline">
-      <div class="howto-inline-header">
-        <strong>❓ Como Jogar — Mancala</strong>
-        <button type="button" class="btn-speak-mini" onclick="speakElement('howToPlayInline')">🔊 Ouvir Como Jogar</button>
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div id="mathBox"><strong>Previsão de Destino (Divisão com Resto por 13):</strong> Como o semeio pula o armazém adversário, uma volta completa passa por <strong>13 casas</strong>. Passe o cursor (ou toque) sobre uma cova para prever em qual casa cairá a última semente!</div>
       </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><p><strong>Origem Africana:</strong> Jogo milenar de semeadura, planejamento e cálculo mental.</p>
       <ol>
-        <li><strong>Objetivo:</strong> Acumular o maior número de sementes no seu armazém (à direita do tabuleiro).</li>
-        <li><strong>Passo 1 (Semeadura):</strong> Escolha uma das suas 6 covas inferiores e distribua todas as sementes dela 1 por 1 no sentido <strong>anti-horário</strong>, passando pelo seu armazém e pulando o do oponente.</li>
-        <li><strong>Passo 2 (Turno Bônus):</strong> Se a última semente cair no <strong>seu próprio armazém</strong>, você joga novamente!</li>
-        <li><strong>Passo 3 (Captura):</strong> Se a última semente cair em uma <strong>cova vazia do seu lado</strong> e a cova oposta tiver sementes, você captura todas para o seu armazém.</li>
-      </ol>
-    </div>
+        <li>Na sua vez, escolha uma das suas 6 covas, recolha <strong>todas as sementes</strong> dela e distribua 1 por 1 no sentido <strong>anti-horário</strong>.</li>
+        <li>Você deposita semente no <strong>seu próprio armazém</strong> (à direita), mas <strong>pula o armazém do oponente</strong>.</li>
+        <li><strong>Turno Bônus:</strong> Se a última semente cair no seu próprio armazém, você <strong>joga novamente</strong>!</li>
+        <li><strong>Captura:</strong> Se a última semente cair em uma cova <em>vazia do seu lado</em> e a cova oposta tiver sementes, você captura todas elas para o seu armazém!</li>
+      </ol></div>
+      </div>
+    </section>
 
     <div class="status-wrap"><div class="status-banner" id="statusBanner">Vez do Jogador 1 (Fileira Inferior → sentido anti-horário)</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
 
@@ -135,10 +153,7 @@
 
   <div class="modal-backdrop" id="rulesModal">
     <div class="modal-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-bottom:2px solid #e2e8f0;padding-bottom:8px;margin-bottom:10px;" id="modalReadArea">
-        <h2 style="border:none;margin:0;padding:0;">❓ Como Jogar — Mancala</h2>
-        <button type="button" class="btn-speak-mini" onclick="speakElement(\'rulesModal\')">🔊 Ouvir</button>
-      </div>
+      <h2>📜 Carta-Regra Visual — Mancala (Kalaha)</h2>
       <p><strong>Origem Africana:</strong> Jogo milenar de semeadura, planejamento e cálculo mental.</p>
       <ol>
         <li>Na sua vez, escolha uma das suas 6 covas, recolha <strong>todas as sementes</strong> dela e distribua 1 por 1 no sentido <strong>anti-horário</strong>.</li>
@@ -286,6 +301,14 @@
       executeSow(chosen);
     }
 
+    function updateHintDisplay() {
+      // Atualiza somente o destaque da previsão; não reconstrói as covas sob o cursor.
+      // Assim, o mesmo elemento continua recebendo o clique do mouse.
+      document.querySelectorAll(".pit[data-pit-index]").forEach(pit => {
+        pit.classList.toggle("target-hint", Number(pit.dataset.pitIndex) === hintIdx);
+      });
+    }
+
     function render() {
       document.getElementById("store1").textContent = board[6];
       document.getElementById("store2").textContent = board[13];
@@ -297,10 +320,11 @@
         const clickable = !gameOver && turn === 2 && board[i] > 0 && document.getElementById("modeSelect").value === "2p";
         const div = document.createElement("div");
         div.className = `pit ${clickable ? 'clickable' : ''} ${hintIdx === i ? 'target-hint' : ''}`;
+        div.dataset.pitIndex = String(i);
         div.innerHTML = `<span class="cnt">${board[i]}</span><small>Cova ${13-i}</small>`;
         if (clickable) {
-          div.onmouseenter = () => { hintIdx = predictLanding(i); render(); };
-          div.onmouseleave = () => { hintIdx = null; render(); };
+          div.onmouseenter = () => { hintIdx = predictLanding(i); updateHintDisplay(); };
+          div.onmouseleave = () => { hintIdx = null; updateHintDisplay(); };
           div.onclick = () => playPit(i);
         }
         topRow.appendChild(div);
@@ -312,10 +336,11 @@
         const clickable = !gameOver && turn === 1 && board[i] > 0;
         const div = document.createElement("div");
         div.className = `pit ${clickable ? 'clickable' : ''} ${hintIdx === i ? 'target-hint' : ''}`;
+        div.dataset.pitIndex = String(i);
         div.innerHTML = `<span class="cnt">${board[i]}</span><small>Cova ${i+1}</small>`;
         if (clickable) {
-          div.onmouseenter = () => { hintIdx = predictLanding(i); render(); };
-          div.onmouseleave = () => { hintIdx = null; render(); };
+          div.onmouseenter = () => { hintIdx = predictLanding(i); updateHintDisplay(); };
+          div.onmouseleave = () => { hintIdx = null; updateHintDisplay(); };
           div.onclick = () => playPit(i);
         }
         botRow.appendChild(div);
@@ -335,6 +360,11 @@
   <script>
     if (window.VLibras) {
       new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
     }
   </script>
 </body>

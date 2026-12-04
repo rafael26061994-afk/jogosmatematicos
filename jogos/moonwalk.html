@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <link rel="manifest" href="../manifest.webmanifest" />
+  <link rel="icon" href="../assets/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="../assets/icons/icon-192.png" />
+  <title>Jogo Moonwalk — Laboratório PIPA (7º Ano)</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <style>
+    .lunar-board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      width: min(92vw, 460px);
+      height: min(92vw, 460px);
+      margin: 0 auto;
+      background: #1e293b;
+      border: 5px solid #0f172a;
+      border-radius: 12px;
+      gap: 2px;
+      padding: 4px;
+    }
+    .lunar-cell {
+      background: #334155;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .lunar-cell.valid::after {
+      content: "";
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: rgba(250, 204, 21, 0.55);
+    }
+    .disc {
+      width: 80%;
+      height: 80%;
+      border-radius: 50%;
+      box-shadow: 0 3px 6px rgba(0,0,0,0.45);
+      transition: transform 0.25s;
+    }
+    .disc.white { background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1); }
+    .disc.black { background: radial-gradient(circle at 30% 30%, #475569, #090d16); border: 1px solid #64748b; }
+    .ledger-log {
+      max-height: 140px;
+      overflow-y: auto;
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.86rem;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+<header class="game-topbar">
+    <div class="brand">
+      <a href="../index.html" class="btn-back">← Portal</a>
+      <div class="game-title-wrap">
+        <h1>🌑 Jogo Moonwalk (Mind Lab Digital)</h1>
+        <span>7º Ano • Adição e Subtração de Números Inteiros (Saldo Líquido)</span>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="modeSelect" onchange="initGame()">
+        <option value="cpu">1 Jogador (Brancas) vs IA (Pretas)</option>
+        <option value="2p">2 Jogadores (Local)</option>
+      </select>
+      <button class="btn btn-accent" onclick="openRules()">📜 Carta-Regra</button>
+      <button class="btn btn-primary" onclick="initGame()">↻ Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="pedagogy-grid" aria-label="Objetivo e Regras do Jogo">
+      <div class="pedagogy-card objective-card" id="objectiveSection">
+        <div class="pedagogy-header">
+          <h2>🎯 Objetivo do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('objectiveSection')">🔊 Ouvir</button>
+        </div>
+        <div><strong>Saldo de Números Inteiros:</strong> Cada peça Branca vale <strong>+1</strong> e cada peça Preta vale <strong>-1</strong>. Quando você coloca 1 peça e reverte <em>k</em> peças do oponente, seu ganho imediato é <strong>+(k + 1)</strong> e o saldo total do tabuleiro desloca em <strong>2k + 1</strong> unidades!</div>
+      </div>
+      <div class="pedagogy-card rules-card" id="rulesSection">
+        <div class="pedagogy-header">
+          <h2>📜 Regras do Jogo</h2>
+          <button type="button" class="btn-speak-mini" onclick="speakElement('rulesSection')">🔊 Ouvir</button>
+        </div>
+        <div><ol>
+        <li>Coloque uma peça da sua cor de modo que <strong>uma ou mais peças do oponente fiquem cercadas</strong> em linha reta (horizontal, vertical ou diagonal) entre a nova peça e outra peça sua já no tabuleiro.</li>
+        <li>Todas as peças cercadas são <strong>viradas</strong> para a sua cor!</li>
+        <li>Se um jogador não tiver nenhuma jogada que cerque peças, passa a vez. Vence quem terminar com a maioria das peças.</li>
+      </ol></div>
+      </div>
+    </section>
+
+    <div style="display:flex;justify-content:center;gap:20px;margin-bottom:12px;font-weight:800;font-size:1.05rem;">
+      <span style="background:#fff;padding:8px 16px;border-radius:10px;border:2px solid #0f172a;">⚪ Brancas (+): <span id="cntW">2</span></span>
+      <span style="background:#0f172a;color:#fff;padding:8px 16px;border-radius:10px;">⚫ Pretas (-): <span id="cntB">2</span></span>
+      <span style="background:#fef3c7;padding:8px 16px;border-radius:10px;border:2px solid #f59e0b;">Saldo (W - B): <span id="netBalance">0</span></span>
+    </div>
+
+    <div class="status-wrap"><div class="status-banner" id="statusBanner">Vez das Brancas (⚪) — Clique em uma casa com ponto amarelo para cercar!</div><button type="button" class="btn-speak-status" onclick="speakElement(\'statusBanner\')" title="Ouvir mensagem atual">🔊 Ouvir</button></div>
+
+    <div class="panel">
+      <div class="lunar-board" id="lunarBoard"></div>
+      <div class="ledger-log" id="ledgerLog"><strong>Extrato de Saldos por Jogada:</strong><br></div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="rulesModal">
+    <div class="modal-card">
+      <h2>📜 Carta-Regra Visual — Jogo Moonwalk</h2>
+      <ol>
+        <li>Coloque uma peça da sua cor de modo que <strong>uma ou mais peças do oponente fiquem cercadas</strong> em linha reta (horizontal, vertical ou diagonal) entre a nova peça e outra peça sua já no tabuleiro.</li>
+        <li>Todas as peças cercadas são <strong>viradas</strong> para a sua cor!</li>
+        <li>Se um jogador não tiver nenhuma jogada que cerque peças, passa a vez. Vence quem terminar com a maioria das peças.</li>
+      </ol>
+      <button class="btn btn-primary" style="width:100%;margin-top:12px;" onclick="closeRules()">Entendi!</button>
+    </div>
+  </div>
+
+  <script src="../assets/ui.js"></script>
+  <script>
+    const DIRS = [[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]];
+    let board = [];
+    let turn = 'w'; // 'w' or 'b'
+    let gameOver = false;
+
+    function initGame() {
+      board = Array.from({length: 8}, () => Array(8).fill(null));
+      board[3][3] = 'w'; board[4][4] = 'w';
+      board[3][4] = 'b'; board[4][3] = 'b';
+      turn = 'w';
+      gameOver = false;
+      document.getElementById("ledgerLog").innerHTML = "<strong>Extrato de Saldos por Jogada:</strong><br>";
+      render();
+      setStatus("Vez das Brancas (⚪) — Clique em uma casa marcada!");
+    }
+
+    function getFlips(r, c, player) {
+      if (board[r][c] !== null) return [];
+      const opp = player === 'w' ? 'b' : 'w';
+      const totalFlips = [];
+      for (const [dr, dc] of DIRS) {
+        let nr = r + dr, nc = c + dc;
+        const line = [];
+        while (nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === opp) {
+          line.push([nr, nc]);
+          nr += dr; nc += dc;
+        }
+        if (line.length > 0 && nr >= 0 && nr < 8 && nc >= 0 && nc < 8 && board[nr][nc] === player) {
+          totalFlips.push(...line);
+        }
+      }
+      return totalFlips;
+    }
+
+    function hasValidMove(player) {
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          if (getFlips(r, c, player).length > 0) return true;
+        }
+      }
+      return false;
+    }
+
+    function playMove(r, c) {
+      if (gameOver) return;
+      if (turn === 'b' && document.getElementById("modeSelect").value === "cpu") return;
+      executeMove(r, c);
+    }
+
+    function executeMove(r, c) {
+      const flips = getFlips(r, c, turn);
+      if (flips.length === 0) return;
+      board[r][c] = turn;
+      flips.forEach(([fr, fc]) => { board[fr][fc] = turn; });
+
+      const k = flips.length;
+      const log = document.getElementById("ledgerLog");
+      if (turn === 'w') {
+        log.innerHTML += `⚪ Brancas colocaram (+1) e converteram ${k} pretas (+${k}) → <strong>Ganho +${k+1}</strong><br>`;
+      } else {
+        log.innerHTML += `⚫ Pretas colocaram (-1) e converteram ${k} brancas (-${k}) → <strong>Variação -${k+1}</strong><br>`;
+      }
+      log.scrollTop = log.scrollHeight;
+
+      const next = turn === 'w' ? 'b' : 'w';
+      if (hasValidMove(next)) {
+        turn = next;
+      } else if (!hasValidMove(turn)) {
+        finishGame();
+        return;
+      } else {
+        setStatus(`Sem jogadas para ${next==='w'?'Brancas':'Pretas'}! Turno mantido.`);
+      }
+      render();
+
+      if (turn === 'b' && document.getElementById("modeSelect").value === "cpu" && !gameOver) {
+        setTimeout(cpuMove, 650);
+      } else if (!gameOver) {
+        setStatus(`Vez das ${turn==='w'?'Brancas (⚪)':'Pretas (⚫)'}!`);
+      }
+    }
+
+    function cpuMove() {
+      if (gameOver || turn !== 'b') return;
+      let best = null, bestScore = -999;
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const flips = getFlips(r, c, 'b');
+          if (flips.length > 0) {
+            const cornerBonus = ((r===0||r===7) && (c===0||c===7)) ? 10 : 0;
+            const sc = flips.length + cornerBonus;
+            if (sc > bestScore) { bestScore = sc; best = [r, c]; }
+          }
+        }
+      }
+      if (best) executeMove(best[0], best[1]);
+    }
+
+    function finishGame() {
+      gameOver = true;
+      render();
+      const { w, b } = countPieces();
+      const msg = w > b
+        ? `🏆 VITÓRIA DAS BRANCAS! ${w} a ${b} (Saldo final: +${w - b})`
+        : b > w
+        ? `🏆 VITÓRIA DAS PRETAS! ${b} a ${w} (Saldo final: ${w - b})`
+        : `🤝 EMPATE EXATO em ${w} a ${b} (Saldo = 0)!`;
+      setStatus(msg);
+    }
+
+    function countPieces() {
+      let w = 0, b = 0;
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        if (board[r][c] === 'w') w++;
+        if (board[r][c] === 'b') b++;
+      }
+      return { w, b };
+    }
+
+    function render() {
+      const { w, b } = countPieces();
+      document.getElementById("cntW").textContent = w;
+      document.getElementById("cntB").textContent = b;
+      const diff = w - b;
+      document.getElementById("netBalance").textContent = diff > 0 ? `+${diff}` : diff;
+
+      const el = document.getElementById("lunarBoard");
+      el.innerHTML = "";
+      for (let r = 0; r < 8; r++) {
+        for (let c = 0; c < 8; c++) {
+          const cell = document.createElement("div");
+          const valid = !gameOver && getFlips(r, c, turn).length > 0;
+          cell.className = `lunar-cell ${valid ? 'valid' : ''}`;
+          if (board[r][c]) {
+            cell.innerHTML = `<div class="disc ${board[r][c] === 'w' ? 'white' : 'black'}"></div>`;
+          } else if (valid) {
+            cell.onclick = () => playMove(r, c);
+          }
+          el.appendChild(cell);
+        }
+      }
+    }
+
+    function setStatus(txt) { document.getElementById("statusBanner").textContent = txt; }
+    initGame();
+  </script>
+<div vw class="enabled">
+    <div vw-access-button class="active"></div>
+    <div vw-plugin-wrapper>
+      <div class="vw-plugin-top-wrapper"></div>
+    </div>
+  </div>
+  <script src="https://vlibras.gov.br/app/vlibras-plugin.js"></script>
+  <script>
+    if (window.VLibras) {
+      new window.VLibras.Widget('https://vlibras.gov.br/app');
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('../sw.js').catch(err => console.warn('PIPA offline: registro indisponível', err)));
+    }
+  </script>
+</body>
+</html>
